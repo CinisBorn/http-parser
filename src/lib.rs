@@ -26,7 +26,7 @@ mod policy;
 mod request;
 pub mod response;
 
-pub use request::parse_req;
+pub use request::Parser;
 
 use crate::policy::{MAX_BODY_SIZE, MAX_HEADER_COUNT, MAX_HEADER_SIZE, MAX_REQUEST_LINE_SIZE};
 
