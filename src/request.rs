@@ -5,6 +5,7 @@ mod header_section;
 
 use http_core::request::Request;
 use std::io::{BufReader, Read, Write};
+use std::net::TcpStream;
 
 use crate::ParserConfig;
 use crate::ParserState;
@@ -17,6 +18,21 @@ use body::check;
 use header_section::parse_headers;
 use header_section::parse_req_line;
 
+pub struct Parser<T: Read + Write> {
+    src: T,
+    config: ParserConfig,
+}
+
+impl<T: Read + Write> Parser<T> {
+    /// Creates a new `Parser` with the given source
+    /// and the default parsing configuration.
+    pub fn new(src: T) -> Self {
+        Self {
+            src, 
+            config: ParserConfig::default() 
+        }
+    }
+}
 /// Parses a incoming request.
 ///
 /// # Errors
