@@ -48,10 +48,7 @@ impl<T: Read + Write> Parser<T> {
         match method {
             Ok(body_method) => match body_method {
                 check::BodyProcessMethod::ContentLength => {
-                    let body = match read_body(&mut reader, headers.as_ref(), &self.config)? {
-                        ParserState::Complete(value) => value,
-                        ParserState::ConnectionClosed => return Ok(ParserState::ConnectionClosed)
-                    };
+                    let body = read_body(&mut reader, headers.as_ref(), &self.config)?;
                     
                     Ok(ParserState::Complete(
                         Request::build(start_line, headers, body,

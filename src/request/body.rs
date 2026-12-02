@@ -13,16 +13,16 @@ pub(crate) fn read_body<T>(
     src: &mut BufReader<T>,
     headers: Option<&HashMap<String, String>>,
     config: &ParserConfig
-) -> Result<ParserState<Option<Vec<u8>>>, ParserErr>
+) -> Result<Option<Vec<u8>>, ParserErr>
 where
     T: Read,
 {
     let Some(headers) = headers else {
-        return Ok(ParserState::Complete(None));
+        return Ok(None);
     };
     
     let Some(content_length) = headers.get("content-length") else {
-        return Ok(ParserState::Complete(None));
+        return Ok(None);
     };
 
     let content_length = content_length.parse::<usize>().map_err(|err| {
@@ -47,7 +47,7 @@ where
 
     src.consume(body.len());
 
-    Ok(ParserState::Complete(Some(body)))
+    Ok(Some(body))
 }
 
 /// Decode and parses a chunked body.
