@@ -31,18 +31,6 @@ pub use request::Parser;
 
 use crate::policy::{MAX_BODY_SIZE, MAX_HEADER_COUNT, MAX_HEADER_SIZE, MAX_REQUEST_LINE_SIZE};
 
-#[derive(Debug)]
-/// Tracks the parsing process.
-///
-/// If [`ParserState::Complete`], a `Request` or `Response` is returned.
-/// If [`ConnectionClosed`], the caller must handle it.
-pub enum ParserState<T> {
-    /// The request or response was parsed successfully.
-    Complete(T),
-    /// The client closed the connection.
-    ConnectionClosed,
-}
-
 /// Configurations for the parsing process.
 ///
 /// You can change the parsing behavior process setting configurations.
