@@ -4,7 +4,6 @@ mod body;
 mod header_section;
 
 use http_core::request::Request;
-use crate::ParserState;
 use std::io::{BufReader, Read, Write};
 
 use crate::ParserConfig;
@@ -37,7 +36,7 @@ impl<T: Read + Write> Parser<T> {
     /// # Errors
     ///
     /// Returns a [`ParserErr`] if it's not possible to parse the request.
-    pub fn parse_req(&mut self) -> Result<ParserState<Request>, ParserErr> {
+    pub fn parse_req(&mut self) -> Result<Request, ParserErr> {
         let mut reader = BufReader::new(&mut self.src);
         
         let start_line = parse_req_line(&mut reader, &self.config)?;
@@ -49,22 +48,14 @@ impl<T: Read + Write> Parser<T> {
             Ok(body_method) => match body_method {
                 check::BodyProcessMethod::ContentLength => {
                     let body = read_body(&mut reader, headers.as_ref(), &self.config)?;
-                    
-                    Ok(ParserState::Complete(
-                        Request::build(start_line, headers, body,
-                    )))
+                    Ok(Request::build(start_line, headers, body,))
                 },
                 check::BodyProcessMethod::TransferCoding => {
                     let body = decode_chunked_body(&mut reader, headers.as_ref(), &self.config)?;
-    
-                    Ok(ParserState::Complete(Request::build(
-                        start_line, headers, body,
-                    )))
+                    Ok(Request::build(start_line, headers, body,))
                 },
                 check::BodyProcessMethod::None => {
-                    Ok(ParserState::Complete(Request::build(
-                        start_line, headers, None,
-                    )))
+                    Ok(Request::build(start_line, headers, None))
                 }
             },
             Err(e) => Err(e),
