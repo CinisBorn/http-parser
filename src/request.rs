@@ -4,6 +4,7 @@ mod body;
 mod header_section;
 
 use http_core::request::Request;
+use std::collections::HashMap;
 use std::io::{BufReader, Read, Write};
 
 use crate::ParserConfig;
@@ -45,26 +46,34 @@ impl<T: Read + Write> Parser<T> {
     pub fn request(&mut self) -> Result<Request, ParserErr> {
         let start_line = parse_req_line(&mut self.src, &self.config)?;
         let headers = parse_headers(&mut self.src, &self.config)?;
+        let body = self.request_body(headers.as_ref())?;
+        
+        Ok(Request::build(start_line, headers, body))
+    }
 
-        let body_method = check::body_framing_method(headers.as_ref())?;
+    fn request_body(
+        &mut self, 
+        headers: Option<&HashMap<String, String>>
+    ) -> Result<Option<Vec<u8>>, ParserErr> {
+        let body_method = check::body_framing_method(headers)?;
         let body = match body_method {
             check::BodyProcessMethod::ContentLength => {
                 read_body(
                     &mut self.src, 
-                    headers.as_ref(), 
+                    headers, 
                     &self.config
                 )?
             }
             check::BodyProcessMethod::TransferCoding => {
                 decode_chunked_body(
                     &mut self.src,
-                    headers.as_ref(), 
+                    headers, 
                     &self.config
                 )?
             }
             check::BodyProcessMethod::None => None,
         };
-        
-        Ok(Request::build(start_line, headers, body))
+
+        Ok(body)
     }
 }
