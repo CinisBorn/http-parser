@@ -4,12 +4,12 @@ version = 4
 
 [[package]]
 name = "http-core"
-version = "0.3.0"
-source = "git+https://github.com/CinisBorn/http-core?tag=v0.4.0#7ccda7010327e2f3cdb70655411cd6bd7e97087c"
+version = "0.5.0"
+source = "git+https://github.com/CinisBorn/http-core?tag=v0.5.0#06169c6dc51b1cd48c84757bc4de28c68798b227"
 
 [[package]]
 name = "http-parser"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "http-core",
 ]
