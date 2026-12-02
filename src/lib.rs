@@ -8,7 +8,7 @@
 //! ```no_run
 //! # use std::io::Cursor;
 //! # use std::io::{BufRead, BufReader, Read, Write};
-//! # use http_parser::parse_req;
+//! # use http_parser::Parser;
 //! fn mock_tcp_stream(inner: &[u8]) -> Cursor<Vec<u8>> {
 //!    let mut src = Cursor::new(inner.to_vec());
 //!    src.set_position(0);
@@ -17,7 +17,8 @@
 //! }
 //!
 //! let mut stream = mock_tcp_stream(b"GET / HTTP/1.1");
-//! parse_req(&mut stream, None);
+//! 
+//! Parser::new(&mut stream).parse_req();
 //! ```
 
 pub mod error;
