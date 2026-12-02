@@ -4,10 +4,10 @@ mod body;
 mod header_section;
 
 use http_core::request::Request;
+use crate::ParserState;
 use std::io::{BufReader, Read, Write};
 
 use crate::ParserConfig;
-use crate::ParserState;
 use crate::error::ParserErr;
 use crate::request::body::decode_chunked_body;
 
@@ -41,10 +41,7 @@ impl<T: Read + Write> Parser<T> {
         let mut reader = BufReader::new(&mut self.src);
         
         let start_line = parse_req_line(&mut reader, &self.config)?;
-        
-        let ParserState::Complete(headers) = parse_headers(&mut reader, &self.config)? else {
-            return Ok(ParserState::ConnectionClosed);
-        };
+        let headers = parse_headers(&mut reader, &self.config)?;
     
         let method = check::body_framing_method(headers.as_ref());
     

@@ -8,12 +8,12 @@ use http_core::request::{HttpVersion, RequestLine};
 
 use crate::error::ParserErr;
 use crate::helpers::find_line;
-use crate::{ParserConfig, ParserState};
+use crate::ParserConfig;
 
 pub(crate) fn parse_headers<T>(
     src: &mut BufReader<T>,
     config: &ParserConfig
-) -> Result<ParserState<Option<HashMap<String, String>>>, ParserErr>
+) -> Result<Option<HashMap<String, String>>, ParserErr>
 where
     T: Read + Write,
 {
@@ -24,7 +24,9 @@ where
         let buf = src.fill_buf().map_err(|e| ParserErr::Io(e))?;
       
         if buf.is_empty() {
-            return Ok(ParserState::ConnectionClosed)
+            return Err(ParserErr::InvalidInput(
+                "Connection closed".to_owned()
+            ))
         }
 
         if size > config.header_max_size() {
@@ -44,9 +46,9 @@ where
 
             if line.is_empty() {
                 if headers.is_empty() {
-                    break Ok(ParserState::Complete(None));
+                    break Ok(None);
                 } else {
-                    break Ok(ParserState::Complete(Some(headers)));
+                    break Ok(Some(headers));
                 }
             }
 
@@ -254,10 +256,9 @@ mod headers_parsing {
             \r\n",
         );
 
-        let res = match parse_headers(&mut src, &ParserConfig::default()).unwrap() {
-            ParserState::Complete(res) => res.unwrap(),
-            ParserState::ConnectionClosed => panic!("Connection was closed") 
-        };
+        let res = parse_headers(&mut src, &ParserConfig::default())
+            .unwrap()
+            .unwrap();
         
         assert_eq!(res.get("host").unwrap(), "127.0.0.1");
     }
@@ -266,10 +267,7 @@ mod headers_parsing {
     fn request_without_headers_pass() -> Result<(), ()> {
         let mut src = mock_reader(b"\r\n");
 
-        let res = match parse_headers(&mut src, &ParserConfig::default()).unwrap() {
-            ParserState::Complete(res) => res,
-            ParserState::ConnectionClosed => panic!("Connection was closed") 
-        };
+        let res = parse_headers(&mut src, &ParserConfig::default()).unwrap();
 
         match res {
             Some(_) => Err(()),
