@@ -30,6 +30,12 @@ impl<T: Read + Write> Parser<T> {
             config: ParserConfig::default() 
         }
     }
+
+    /// Creates a new `Parser` with the given source 
+    /// and configuration.
+    pub fn new_with_config(src: T, config: ParserConfig) -> Self {
+        Self { src, config }
+    }
     
     /// Parses a incoming request.
     ///
