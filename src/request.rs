@@ -40,9 +40,8 @@ impl<T: Read + Write> Parser<T> {
     pub fn parse_req(&mut self) -> Result<ParserState<Request>, ParserErr> {
         let mut reader = BufReader::new(&mut self.src);
         
-        let ParserState::Complete(start_line) = parse_req_line(&mut reader, &self.config)? else {
-            return Ok(ParserState::ConnectionClosed);
-        };
+        let start_line = parse_req_line(&mut reader, &self.config)?;
+        
         let ParserState::Complete(headers) = parse_headers(&mut reader, &self.config)? else {
             return Ok(ParserState::ConnectionClosed);
         };

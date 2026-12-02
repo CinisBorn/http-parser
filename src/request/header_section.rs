@@ -73,7 +73,7 @@ where
 pub(crate) fn parse_req_line<T>(
     src: &mut BufReader<T>, 
     config:  &ParserConfig
-) -> Result<ParserState<RequestLine>, ParserErr> 
+) -> Result<RequestLine, ParserErr> 
 where 
     T: Read
 {
@@ -83,7 +83,9 @@ where
         let buf = src.fill_buf().map_err(|e| ParserErr::Io(e))?;
 
         if buf.is_empty() {
-            return Ok(ParserState::ConnectionClosed);
+            return Err(ParserErr::InvalidInput(
+                "Connection Closed".to_owned()
+            ));
         }
         
         if let Some(pos) = find_line(buf) {
@@ -138,7 +140,7 @@ where
 
             let req_start_line = RequestLine::build(ver, met, target);
 
-            break Ok(ParserState::Complete(req_start_line));
+            break Ok(req_start_line);
         }
     }
 }
@@ -168,10 +170,7 @@ mod request_line {
     fn parsed_content_is_correct() {
         let mut src = mock_reader(b"GET / HTTP/1.1\r\n\r\n");
         let config = ParserConfig::default();
-        let res = match parse_req_line(&mut src, &config).unwrap() {
-            ParserState::Complete(res) => res,
-            ParserState::ConnectionClosed => panic!("Connection Closed")
-        };
+        let res = parse_req_line(&mut src, &config).unwrap();
 
         match res.method() {
             Method::GET => assert!(true),
