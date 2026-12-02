@@ -55,10 +55,7 @@ impl<T: Read + Write> Parser<T> {
                     )))
                 },
                 check::BodyProcessMethod::TransferCoding => {
-                    let body = match decode_chunked_body(&mut reader, headers.as_ref(), &self.config)? {
-                        ParserState::Complete(value) => value,
-                        ParserState::ConnectionClosed => return Ok(ParserState::ConnectionClosed)
-                    };
+                    let body = decode_chunked_body(&mut reader, headers.as_ref(), &self.config)?;
     
                     Ok(ParserState::Complete(Request::build(
                         start_line, headers, body,

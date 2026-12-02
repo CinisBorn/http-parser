@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read};
 
 use crate::error::ParserErr;
-use crate::{ParserConfig, ParserState};
+use crate::ParserConfig;
 use crate::helpers::find_line;
 
 pub(crate) mod check;
@@ -66,13 +66,13 @@ pub fn decode_chunked_body<T: Read>(
     headers: Option<&HashMap<String, String>>,
     config: &ParserConfig
 )
--> Result<ParserState<Option<Vec<u8>>>, ParserErr>{
+-> Result<Option<Vec<u8>>, ParserErr>{
     let Some(headers) = headers else {
-        return Ok(ParserState::Complete(None))
+        return Ok(None)
     };
 
     let Some(coding) = headers.get("Transfer-Encoding") else {
-        return Ok(ParserState::Complete(None))
+        return Ok(None)
     };
 
     if coding.as_str() != "chunked" {
@@ -99,7 +99,7 @@ pub fn decode_chunked_body<T: Read>(
         };
 
         if chunk_size == 0 {
-            return Ok(ParserState::Complete(Some(chunks)));
+            return Ok(Some(chunks));
         };
         
         let mut chunk = vec![0u8; chunk_size];
@@ -144,10 +144,7 @@ mod parse_chunked_body {
             &ParserConfig::default()
         ).unwrap();
 
-        match res {
-            ParserState::Complete(k) => {k.unwrap();},
-            _ => panic!("Oh my glob")
-        }
+        res.unwrap();
     }
 
     #[test]
