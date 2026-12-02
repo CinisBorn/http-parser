@@ -4,7 +4,7 @@
 //! `Request` and `Response`. If you need more information about theses
 //! types, refer to the *http-core* crate documentation.
 //!
-//! [`parse_req`] is used to parse bytes into useful HTTP `Response` representation.
+//! [`Parser::request`] is used to parse bytes into useful HTTP `Response` representation.
 //! ```no_run
 //! # use std::io::Cursor;
 //! # use std::io::{BufRead, BufReader, Read, Write};
@@ -18,7 +18,7 @@
 //!
 //! let mut stream = mock_tcp_stream(b"GET / HTTP/1.1");
 //! 
-//! Parser::new(&mut stream).parse_req();
+//! Parser::new(&mut stream).request();
 //! ```
 
 pub mod error;

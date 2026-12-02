@@ -42,7 +42,7 @@ impl<T: Read + Write> Parser<T> {
     /// # Errors
     ///
     /// Returns a [`ParserErr`] if it's not possible to parse the request.
-    pub fn parse_req(&mut self) -> Result<Request, ParserErr> {
+    pub fn request(&mut self) -> Result<Request, ParserErr> {
         let mut reader = BufReader::new(&mut self.src);
 
         let start_line = parse_req_line(&mut reader, &self.config)?;
