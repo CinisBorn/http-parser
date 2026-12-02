@@ -17,7 +17,7 @@ use header_section::parse_headers;
 use header_section::parse_req_line;
 
 pub struct Parser<T: Read + Write> {
-    src: T,
+    src: BufReader<T>,
     config: ParserConfig,
 }
 
@@ -26,7 +26,7 @@ impl<T: Read + Write> Parser<T> {
     /// and the default parsing configuration.
     pub fn new(src: T) -> Self {
         Self {
-            src,
+            src: BufReader::new(src),
             config: ParserConfig::default(),
         }
     }
@@ -34,7 +34,7 @@ impl<T: Read + Write> Parser<T> {
     /// Creates a new `Parser` with the given source
     /// and configuration.
     pub fn new_with_config(src: T, config: ParserConfig) -> Self {
-        Self { src, config }
+        Self { src: BufReader::new(src), config }
     }
 
     /// Parses a incoming request.
@@ -43,23 +43,21 @@ impl<T: Read + Write> Parser<T> {
     ///
     /// Returns a [`ParserErr`] if it's not possible to parse the request.
     pub fn request(&mut self) -> Result<Request, ParserErr> {
-        let mut reader = BufReader::new(&mut self.src);
-
-        let start_line = parse_req_line(&mut reader, &self.config)?;
-        let headers = parse_headers(&mut reader, &self.config)?;
+        let start_line = parse_req_line(&mut self.src, &self.config)?;
+        let headers = parse_headers(&mut self.src, &self.config)?;
 
         let body_method = check::body_framing_method(headers.as_ref())?;
         let body = match body_method {
             check::BodyProcessMethod::ContentLength => {
                 read_body(
-                    &mut reader, 
+                    &mut self.src, 
                     headers.as_ref(), 
                     &self.config
                 )?
             }
             check::BodyProcessMethod::TransferCoding => {
                 decode_chunked_body(
-                    &mut reader,
+                    &mut self.src,
                     headers.as_ref(), 
                     &self.config
                 )?
