@@ -17,58 +17,46 @@ use body::read_body;
 use header_section::parse_headers;
 use header_section::parse_req_line;
 
-pub struct Parser<T: Read + Write> {
-    src: BufReader<T>,
-    config: ParserConfig,
-}
+pub struct Parser();
 
-impl<T: Read + Write> Parser<T> {
-    /// Creates a new `Parser` with the given source
-    /// and the default parsing configuration.
-    pub fn new(src: T) -> Self {
-        Self {
-            src: BufReader::new(src),
-            config: ParserConfig::default(),
-        }
-    }
-
-    /// Creates a new `Parser` with the given source
-    /// and configuration.
-    pub fn new_with_config(src: T, config: ParserConfig) -> Self {
-        Self { src: BufReader::new(src), config }
-    }
-
+impl Parser {
     /// Parses a incoming request.
     ///
     /// # Errors
     ///
     /// Returns a [`ParserErr`] if it's not possible to parse the request.
-    pub fn request(&mut self) -> Result<Request, ParserErr> {
-        let start_line = parse_req_line(&mut self.src, &self.config)?;
-        let headers = parse_headers(&mut self.src, &self.config)?;
-        let body = self.request_body(headers.as_ref())?;
+    pub fn request<T: Read + Write>(
+        src: &mut T, 
+        config: &ParserConfig
+    ) -> Result<Request, ParserErr> {
+        let mut src = BufReader::new(src);
+        
+        let start_line = parse_req_line(&mut src, config)?;
+        let headers = parse_headers(&mut src, config)?;
+        let body = Self::request_body(&mut src, config, headers.as_ref())?;
         
         Ok(Request::build(start_line, headers, body))
     }
 
-    fn request_body(
-        &mut self, 
+    fn request_body<BT: Read>(
+        src: &mut BufReader<BT>,
+        config: &ParserConfig,
         headers: Option<&HashMap<String, String>>
     ) -> Result<Option<Vec<u8>>, ParserErr> {
         let body_method = check::body_framing_method(headers)?;
         let body = match body_method {
             check::BodyProcessMethod::ContentLength => {
                 read_body(
-                    &mut self.src, 
+                    src, 
                     headers, 
-                    &self.config
+                    config
                 )?
             }
             check::BodyProcessMethod::TransferCoding => {
                 decode_chunked_body(
-                    &mut self.src,
+                    src,
                     headers, 
-                    &self.config
+                    config
                 )?
             }
             check::BodyProcessMethod::None => None,
