@@ -71,7 +71,7 @@ pub fn decode_chunked_body<T: Read>(
         return Ok(None)
     };
 
-    let Some(coding) = headers.get("Transfer-Encoding") else {
+    let Some(coding) = headers.get("transfer-encoding") else {
         return Ok(None)
     };
 

@@ -65,3 +65,42 @@ impl Parser {
         Ok(body)
     }
 }
+
+#[cfg(test)]
+mod parsing {
+    use std::io::Cursor;
+    use http_core::Method;
+
+    use super::*;
+
+    #[test]
+    fn parse_request() {
+        let mut source = Cursor::new(b"GET / HTTP/1.1\r\n\r\n".to_vec());
+        let parser  = Parser::request(&mut source, &ParserConfig::default());
+        let request = parser.unwrap();
+
+        assert_eq!(request.request_line().method(), Method::GET);
+    }
+
+    #[test]
+    fn parser_request_with_body() {
+        let mut source = Cursor::new(
+            b"GET / HTTP/1.1\r\n\
+            Content-length: 5\r\n\r\n\
+            Hello".to_vec()
+        );
+        let parser = Parser::request(
+            &mut source, 
+            &ParserConfig::default()
+        );
+        
+        let request = parser.unwrap();
+        let request = request.body().unwrap().to_vec();
+        let request = String::from_utf8(request).unwrap();
+        
+        assert_eq!(
+            request, 
+            "Hello"
+        );
+    }
+}
