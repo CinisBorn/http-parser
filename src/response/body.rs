@@ -1,6 +1,6 @@
 //! Provides tools for HTTP message body serialization.
 
-use http_core::Method;
+use cinis_http_core::Method;
 
 use crate::response::SerializationConfing;
 
@@ -58,7 +58,7 @@ impl MessageBody {
 #[cfg(test)]
 mod serialization {
     use super::*;
-    use http_core::response::StatusCode;
+    use cinis_http_core::response::StatusCode;
 
     #[test]
     fn content_match() {

@@ -7,7 +7,7 @@
 
 use std::{collections::HashMap, fmt::Display};
 
-use http_core::response::StatusCode;
+use cinis_http_core::response::StatusCode;
 
 use crate::response::{SerializationConfing};
 
@@ -99,7 +99,7 @@ pub(crate) fn method_not_allowed(status: &StatusCode, headers: &mut HashMap<Stri
 
 #[cfg(test)]
 mod serialization {
-    use http_core::Method;
+    use cinis_http_core::Method;
     use super::*;
 
     #[test]

@@ -4,8 +4,8 @@ use std::collections::HashMap;
 
 use headers::serialize_headers;
 
-use http_core::Method;
-use http_core::response::{Response, ResponseData};
+use cinis_http_core::Method;
+use cinis_http_core::response::{Response, ResponseData};
 
 use crate::response::headers::{content_length, method_not_allowed};
 

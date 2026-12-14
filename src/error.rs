@@ -2,7 +2,7 @@
 //!
 //! This module provides error types and utilities for parser error handling.
 #[cfg(feature = "response-error")]
-use http_core::response::{Response, ResponseData, StatusCode};
+use cinis_http_core::response::{Response, ResponseData, StatusCode};
 
 /// The parser errors
 #[derive(Debug)]

@@ -3,7 +3,7 @@
 mod body;
 mod header_section;
 
-use http_core::request::Request;
+use cinis_http_core::request::Request;
 use std::collections::HashMap;
 use std::io::{BufReader, Read, Write};
 
@@ -69,7 +69,7 @@ impl Parser {
 #[cfg(test)]
 mod parsing {
     use std::io::Cursor;
-    use http_core::Method;
+    use cinis_http_core::Method;
 
     use super::*;
 

@@ -51,7 +51,7 @@ This crate provides the `SerializeResponse` trait, which implements response ser
 
 ```rust
 use http_parser::response::SerializeResponse;
-use http_core::Method;
+use cinis_http_core::Method;
 
 let mut res = Response::new();
 

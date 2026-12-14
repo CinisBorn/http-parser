@@ -3,8 +3,8 @@
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 
-use http_core::Method;
-use http_core::request::{HttpVersion, RequestLine};
+use cinis_http_core::Method;
+use cinis_http_core::request::{HttpVersion, RequestLine};
 
 use crate::error::ParserErr;
 use crate::helpers::find_line;
