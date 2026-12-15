@@ -94,7 +94,7 @@ impl Serializer {
 }
 
 #[cfg(test)]
-mod test {
+mod serialization {
     use super::*;
 
     #[test]
