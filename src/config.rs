@@ -1,16 +1,26 @@
-/// Max request line size for a request. By default the size is `8kib`. 
 const MAX_REQUEST_LINE_SIZE: usize = 8 * 1024;
-/// Default header max size. 
-const MAX_HEADER_SIZE: usize = 16 * 1024;
-/// Default number of headers.
-const MAX_HEADER_COUNT: usize = 100;
-/// Default max body size value.
 const MAX_BODY_SIZE: usize = 10 * 1024 * 1024;
+const MAX_HEADER_SIZE: usize = 16 * 1024;
+const MAX_HEADER_COUNT: usize = 100;
 
-/// Configurations for the parsing process.
+/// Configuration options and resource limits for HTTP parsing.
 ///
-/// You can change the parsing behavior process setting configurations.
-/// It includes, but it's not limited to: Policy of max size.
+/// Default limits:
+///
+/// - Request line: 8 KiB
+/// - Header fields: 16 KiB
+/// - Number of header fields: 100
+/// - Request body: 10 MiB
+///
+/// Parsing is aborted when a configured limit is exceeded.
+///
+/// The resulting error depends on the parsing stage.
+/// For example, an oversized request line may produce
+/// [`ParseErr::TooLong`], while exceeding the header count
+/// may produce [`ParseErr::TooManyItem`].
+///
+/// These limits help protect the server against excessively
+/// large or numerous HTTP request components.
 pub struct ParserConfig {
     pub req_line_max_size: usize,
     pub max_header_size: usize,
@@ -30,22 +40,22 @@ impl Default for ParserConfig {
 }
 
 impl ParserConfig {
-    /// Returns  the current request line max size.
+    /// Returns the max size of request line.
     pub fn request_line_max_size(&self) -> usize {
         self.req_line_max_size
     }
 
-    /// Returns the current header max size.
+    /// Returns the max size of header.
     pub fn header_max_size(&self) -> usize {
         self.max_header_size
     }
 
-    /// Returns the max  number of headers.
+    /// Returns the max number of headers.
     pub fn number_of_headers(&self) -> usize {
         self.max_num_header 
     }
 
-    /// Returns the max  number of headers.
+    /// Returns the max size of message body
     pub fn max_body_size(&self) -> usize {
         self.max_body_size 
     }
