@@ -19,27 +19,39 @@ pub(crate) struct SerializationConfing {
     status: String,
 }
 
-impl SerializeResponse for Response {}
+pub struct Serializer {
+    method: Method,
+    response: Response
+}
 
-/// Define the HTTP response serialization behavior.
-pub trait SerializeResponse: ResponseData {
+impl Serializer {
+    pub fn new(response: Response, method: Method) -> Self {
+        Self {
+            method,
+            response
+        }
+    }
+    
     /// Serializes an HTTP [`Response`].
-    fn serialize(&mut self, method: &Method) -> Vec<u8> {
+    pub fn serialize(&mut self) -> Vec<u8> {
         let config = SerializationConfing {
-            method: *method,
-            status: self.status().code(),
+            method: self.method,
+            status: self.response.status().code(),
         };
 
         let mut headers = HashMap::new();
 
         let status_line = status::serialize("HTTP/1.1", &config.status);
-        let (len, data) = body::MessageBody::serialize(self.body().cloned(), &config);
+        let (len, data) = body::MessageBody::serialize(
+            self.response.body().cloned(), 
+            &config
+        );
 
         // initializes some headers if needed.
         content_length(len, &mut headers, &config);
-        method_not_allowed(self.status(), &mut headers);
+        method_not_allowed(self.response.status(), &mut headers);
 
-        let response_headers = self.headers();
+        let response_headers = self.response.headers();
         let headers = serialize_headers(&mut headers, response_headers);
         let mut response = Vec::new();
 
@@ -51,9 +63,12 @@ pub trait SerializeResponse: ResponseData {
     }
 
     /// Serializes an HTTP response with a status code `503` (Service Unavailable).
-    fn service_unavailable(&self) -> Vec<u8> {
+    pub fn service_unavailable(&self) -> Vec<u8> {
         let mut response = Vec::new();
-        let status_line = status::serialize("HTTP/1.1", &self.status().code());
+        let status_line = status::serialize(
+            "HTTP/1.1", 
+            &self.response.status().code()
+        );
 
         response.extend_from_slice(&status_line);
         response.extend_from_slice(b"\r\n");
@@ -64,15 +79,38 @@ pub trait SerializeResponse: ResponseData {
     #[cfg(debug_assertions)]
     #[allow(clippy::missing_panics_doc)]
     /// Serializes a HTTP response and convert into `String`.
-    fn serialize_to_string(&mut self, method: &Method) -> String {
-        String::from_utf8(self.serialize(method)).unwrap()
+    pub fn serialize_to_string(&mut self) -> String {
+        String::from_utf8(self.serialize()).unwrap()
     }
 
     /// Parses [`String`] status code into [`u16`].
-    fn to_status(&mut self) -> u16 {
-        self.status()
+    pub fn to_status(&mut self) -> u16 {
+        self.response
+            .status()
             .code()
             .parse::<u16>()
             .expect("parse status code")
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    #[test]
+    fn serialize_successfully(){
+        let mut res = Response::default();
+        
+        res.set_headers(HashMap::from_iter(vec![(
+            "Connection".to_string(), 
+            "close".to_string()
+        )]));
+
+        let mut content = Serializer::new(res, Method::GET);
+        let content = content.serialize();
+        let content = String::from_utf8(content).unwrap();
+
+        assert!(content.starts_with("HTTP/1.1 200"));
+        assert!(content.contains("Connection: close"));
     }
 }
