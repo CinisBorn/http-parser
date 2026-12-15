@@ -6,7 +6,7 @@ use headers::serialize_headers;
 use cinis_http_core::Method;
 use cinis_http_core::response::{Response};
 
-use crate::response::headers::{content_length, method_not_allowed};
+use crate::response::headers::content_length;
 
 mod body;
 mod headers;
@@ -48,7 +48,6 @@ impl Serializer {
 
         // initializes some headers if needed.
         content_length(len, &mut headers, &config);
-        method_not_allowed(self.response.status(), &mut headers);
 
         let response_headers = self.response.headers();
         let headers = serialize_headers(&headers, response_headers);

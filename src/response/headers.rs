@@ -5,26 +5,9 @@
 //! 
 //! check "headers_sections" at request folder for parsing logic.
 
-use cinis_http_core::{headers::Header, response::StatusCode};
+use cinis_http_core::headers::Header;
 
 use crate::response::{SerializationConfing};
-
-pub(crate) fn insert_header_with_list_value<T: AsRef<str>> (
-    headers: &mut Header,
-    key: &str,
-    values: Vec<T>
-) {
-    let mut value = String::new();
-
-    for v in values {
-        value.push_str(v.as_ref());
-        value.push_str(",");
-    }
-
-    value.pop();
-
-    headers.insert_header((key, &value));
-}
 
 pub(crate) fn serialize_headers(
     headers: &Header,
@@ -69,36 +52,21 @@ pub(crate) fn content_length(
     }
 }
 
-/// Inserts the `Allow` header with a list of supported 
-/// methods if the server know the method, but the 
-/// target resource doesn't support it.
-pub(crate) fn method_not_allowed(status: &StatusCode, headers: &mut Header) {
-    if let StatusCode::MethodNotAllowed(methods) = status {
-        let methods: Vec<String> = methods
-            .iter()
-            .cloned()
-            .map(|v| v.to_str().to_string())
-            .collect();
-        
-        insert_header_with_list_value(headers, "Allow", methods);
-    }
-}
-
 #[cfg(test)]
 mod serialization {
     use cinis_http_core::Method;
+    use cinis_http_core::response::StatusCode;
     use super::*;
 
     #[test]
     fn insert_correctly() {
         let mut hashmap = Header::new();
 
-        insert_header_with_list_value(
-            &mut hashmap, 
+        hashmap.insert_header_values((
             "test", 
             vec!["it", "works", "fine"]
-        );
-
+        ));
+   
         let mut value = hashmap.get("test").unwrap().split(",");
 
         assert_eq!(value.next().unwrap(), "it");
@@ -117,20 +85,14 @@ mod serialization {
     #[test]
     fn headers_match() {
         let mut headers = Header::new();
-        let methods = Vec::from([Method::GET]);
         let config = &SerializationConfing { 
             method: Method::GET, 
-            status: StatusCode::MethodNotAllowed(methods.clone()).code() 
+            status: StatusCode::MethodNotAllowed.code() 
         };
         
         content_length(10, &mut headers, config);
-        method_not_allowed(
-            &StatusCode::MethodNotAllowed(methods), 
-            &mut headers
-        );
 
         assert!(headers.check_key("content-length"));
-        assert!(headers.check_key("allow"));
     }
 
     #[test]
@@ -142,12 +104,7 @@ mod serialization {
         };
         
         content_length(0, &mut headers, config);
-        method_not_allowed(
-            &StatusCode::UriTooLong, 
-            &mut headers
-        );
 
         assert!(!headers.check_key("Content-Length"));
-        assert!(!headers.check_key("Allow"));
     }
 }
