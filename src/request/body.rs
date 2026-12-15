@@ -1,7 +1,8 @@
 //! Tools for body parsing.
 
-use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read};
+
+use cinis_http_core::headers::Header;
 
 use crate::error::ParserErr;
 use crate::ParserConfig;
@@ -11,7 +12,7 @@ pub(crate) mod check;
 
 pub(crate) fn read_body<T>(
     src: &mut BufReader<T>,
-    headers: Option<&HashMap<String, String>>,
+    headers: Option<&Header>,
     config: &ParserConfig
 ) -> Result<Option<Vec<u8>>, ParserErr>
 where
@@ -63,7 +64,7 @@ where
 ///  Returns an *I/O* error if a [`Read`] error is triggered.
 pub fn decode_chunked_body<T: Read>(
     src: &mut BufReader<T>,
-    headers: Option<&HashMap<String, String>>,
+    headers: Option<&Header>,
     config: &ParserConfig
 )
 -> Result<Option<Vec<u8>>, ParserErr>{
@@ -75,7 +76,7 @@ pub fn decode_chunked_body<T: Read>(
         return Ok(None)
     };
 
-    if coding.as_str() != "chunked" {
+    if coding != "chunked" {
         return Err(ParserErr::InvalidTransferEncoding(coding.to_owned()))
     }
 
@@ -132,9 +133,9 @@ mod parse_chunked_body {
     #[test]
     fn decode_successfully() {
         let input = b"5\r\nHello\r\n6\r\n World\r\n0\r\n\r\n";
-        let mut headers = HashMap::new();
+        let mut headers = Header::new();
 
-        headers.insert("transfer-encoding".to_string(), "chunked".to_string());
+        headers.insert_header(("transfer-encoding", "chunked"));
         
         let mut stream = mock_stream(input);
 
@@ -152,14 +153,11 @@ mod parse_chunked_body {
     fn max_size_exceeded() {
         let mut src = mock_stream(b"5\r\nhello\r\n\r\n");
         let mut config = ParserConfig::default();
-        let mut headers = HashMap::new();
+        let mut headers = Header::new();
 
         config.set_max_body_size(11);
         
-        headers.insert(
-            "transfer-encoding".to_string(), 
-            "chunked".to_string()
-        );
+        headers.insert_header(("transfer-encoding", "chunked"));
         
         decode_chunked_body(&mut src, Some(&headers), &config).unwrap();
     }
@@ -181,15 +179,11 @@ mod body_parsing {
     #[should_panic] 
     fn fail_if_max_size_is_exceeded() {
         let mut src = mock_stream(b"lorem ipsom dolor");
-        let mut headers = HashMap::new();
+        let mut headers = Header::new();
         let mut config = ParserConfig::default();
 
         config.set_max_body_size(5);
-
-        headers.insert(
-            "Content-length".to_lowercase(), 
-            "17".to_string()
-        );
+        headers.insert_header(("Content-length", "17"));
         
         read_body(&mut src, Some(&headers), &config).unwrap();
     }

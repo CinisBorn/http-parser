@@ -5,14 +5,14 @@
 //! 
 //! check "headers_sections" at request folder for parsing logic.
 
-use std::{collections::HashMap, fmt::Display};
+use std::fmt::Display;
 
-use cinis_http_core::response::StatusCode;
+use cinis_http_core::{headers::Header, response::StatusCode};
 
 use crate::response::{SerializationConfing};
 
 pub(crate) fn insert_header_with_list_value<T: AsRef<str>> (
-    headers: &mut HashMap<String, String>,
+    headers: &mut Header,
     key: &str,
     values: Vec<T>
 ) {
@@ -25,27 +25,24 @@ pub(crate) fn insert_header_with_list_value<T: AsRef<str>> (
 
     value.pop();
 
-    headers.insert(key.to_string(), value);
+    headers.insert_header((key, &value));
 }
 
 pub(crate) fn insert_header<T: Display>(
-    headers: &mut HashMap<String, String>,
+    headers: &mut Header,
     key: &str, 
     value: T,
 ) {
-    headers.insert(
-        key.to_string(), 
-        value.to_string()
-    );
+    headers.insert_header((key, value.to_string().as_str()));
 }
 
 pub(crate) fn serialize_headers(
-    headers: &mut HashMap<String, String>,
-    response_headers: &HashMap<String, String>,
+    headers: &Header,
+    response_headers: &Header,
 ) -> Vec<u8> {
     let mut response = Vec::new();
 
-    for (key, value) in headers {
+    for (key, value) in headers.into_iter() {
         response.extend_from_slice(key.as_bytes());
         response.extend_from_slice(b": ");
         response.extend_from_slice(value.as_bytes());
@@ -72,7 +69,7 @@ pub(crate) fn serialize_headers(
 /// of `Content-Length`. In theses cases, `Content-Length` isn't inserted.
 pub(crate) fn content_length(
     length: usize, 
-    headers: &mut HashMap<String, String>,
+    headers: &mut Header,
     config: &SerializationConfing
 ) {
     let should_insert = !matches!(config.status.as_str(), "204");
@@ -85,7 +82,7 @@ pub(crate) fn content_length(
 /// Inserts the `Allow` header with a list of supported 
 /// methods if the server know the method, but the 
 /// target resource doesn't support it.
-pub(crate) fn method_not_allowed(status: &StatusCode, headers: &mut HashMap<String, String>) {
+pub(crate) fn method_not_allowed(status: &StatusCode, headers: &mut Header) {
     if let StatusCode::MethodNotAllowed(methods) = status {
         let methods: Vec<String> = methods
             .iter()
@@ -104,7 +101,7 @@ mod serialization {
 
     #[test]
     fn insert_correctly() {
-        let mut hashmap: HashMap<String, String> = HashMap::new();
+        let mut hashmap = Header::new();
 
         insert_header_with_list_value(
             &mut hashmap, 
@@ -121,15 +118,15 @@ mod serialization {
 
     #[test]
     fn insert_header_successfully() {
-        let mut headers: HashMap<String, String> = HashMap::new();
+        let mut headers = Header::new();
         insert_header(&mut headers, "Content-Length", 10);
 
-        assert_eq!(headers.get("Content-Length").unwrap(), "10");
+        assert_eq!(headers.get("content-length").unwrap(), "10");
     }
 
     #[test]
     fn headers_match() {
-        let mut headers: HashMap<String, String> = HashMap::new();
+        let mut headers = Header::new();
         let methods = Vec::from([Method::GET]);
         let config = &SerializationConfing { 
             method: Method::GET, 
@@ -142,13 +139,13 @@ mod serialization {
             &mut headers
         );
 
-        assert!(headers.contains_key("Content-Length"));
-        assert!(headers.contains_key("Allow"));
+        assert!(headers.check_key("content-length"));
+        assert!(headers.check_key("allow"));
     }
 
     #[test]
     fn header_are_not_inserted() {
-        let mut headers: HashMap<String, String> = HashMap::new();
+        let mut headers = Header::new();
         let config = &SerializationConfing { 
             method: Method::HEAD, 
             status: StatusCode::NoContent.code() 
@@ -160,7 +157,7 @@ mod serialization {
             &mut headers
         );
 
-        assert!(!headers.contains_key("Content-Length"));
-        assert!(!headers.contains_key("Allow"));
+        assert!(!headers.check_key("Content-Length"));
+        assert!(!headers.check_key("Allow"));
     }
 }

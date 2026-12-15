@@ -1,5 +1,6 @@
+use cinis_http_core::headers::Header;
+
 use crate::error::ParserErr;
-use std::collections::HashMap;
 
 pub(crate) enum BodyProcessMethod {
     TransferCoding,
@@ -8,11 +9,11 @@ pub(crate) enum BodyProcessMethod {
 }
 
 pub(crate) fn body_framing_method(
-    headers: Option<&HashMap<String, String>>,
+    headers: Option<&Header>,
 ) -> Result<BodyProcessMethod, ParserErr> {
     if let Some(headers) = headers {
-        let is_transfer = headers.contains_key("transfer-encoding");
-        let is_content = headers.contains_key("content-length");
+        let is_transfer = headers.check_key("transfer-encoding");
+        let is_content = headers.check_key("content-length");
 
         if is_content && is_transfer {
             return Err(ParserErr::ConflictingBodyFraming);
@@ -34,9 +35,12 @@ mod framing {
 
     #[test]
     fn return_correct_framing_method() {
-        let mut headers = HashMap::new();
+        let mut headers = Header::new();
 
-        headers.insert("content-length".to_string(), "12".to_string());
+        headers.insert_header((
+            "content-length", 
+            "12"
+        ));
 
         match body_framing_method(Some(headers).as_ref()).unwrap() {
             BodyProcessMethod::ContentLength => assert!(true),
@@ -47,17 +51,17 @@ mod framing {
     #[test]
     #[should_panic]
     fn conflict_is_error() {
-        let mut headers = HashMap::new();
+        let mut headers = Header::new();
 
-        headers.insert(
-            "Content-Length".to_lowercase(), 
-            "12".to_string()
-        );
+        headers.insert_header((
+            "Content-Length", 
+            "12"
+        ));
         
-        headers.insert(
-            "Transfer-Encoding".to_lowercase(), 
-            "chunked".to_string()
-        );
+        headers.insert_header((
+            "Transfer-Encoding", 
+            "chunked"
+        ));
 
         body_framing_method(Some(headers).as_ref()).unwrap();
     }

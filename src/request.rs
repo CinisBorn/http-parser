@@ -3,8 +3,8 @@
 mod body;
 mod header_section;
 
+use cinis_http_core::headers::Header;
 use cinis_http_core::request::Request;
-use std::collections::HashMap;
 use std::io::{BufReader, Read, Write};
 
 use crate::ParserConfig;
@@ -41,7 +41,7 @@ impl Parser {
     fn request_body<BT: Read>(
         src: &mut BufReader<BT>,
         config: &ParserConfig,
-        headers: Option<&HashMap<String, String>>
+        headers: Option<&Header>
     ) -> Result<Option<Vec<u8>>, ParserErr> {
         let body_method = check::body_framing_method(headers)?;
         let body = match body_method {

@@ -1,11 +1,10 @@
 //! The HTTP Response
 
-use std::collections::HashMap;
-
+use cinis_http_core::headers::Header;
 use headers::serialize_headers;
 
 use cinis_http_core::Method;
-use cinis_http_core::response::{Response, ResponseData};
+use cinis_http_core::response::{Response};
 
 use crate::response::headers::{content_length, method_not_allowed};
 
@@ -39,7 +38,7 @@ impl Serializer {
             status: self.response.status().code(),
         };
 
-        let mut headers = HashMap::new();
+        let mut headers = Header::new();
 
         let status_line = status::serialize("HTTP/1.1", &config.status);
         let (len, data) = body::MessageBody::serialize(
@@ -52,7 +51,7 @@ impl Serializer {
         method_not_allowed(self.response.status(), &mut headers);
 
         let response_headers = self.response.headers();
-        let headers = serialize_headers(&mut headers, response_headers);
+        let headers = serialize_headers(&headers, response_headers);
         let mut response = Vec::new();
 
         response.extend_from_slice(&status_line);
@@ -95,6 +94,7 @@ impl Serializer {
 
 #[cfg(test)]
 mod serialization {
+    use std::collections::HashMap;
     use super::*;
 
     #[test]

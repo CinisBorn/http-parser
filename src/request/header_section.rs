@@ -1,9 +1,9 @@
 //! Contains function for parsing headers and request line sections.
 
-use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 
 use cinis_http_core::Method;
+use cinis_http_core::headers::Header;
 use cinis_http_core::request::{HttpVersion, RequestLine};
 
 use crate::error::ParserErr;
@@ -13,11 +13,11 @@ use crate::ParserConfig;
 pub(crate) fn parse_headers<T>(
     src: &mut BufReader<T>,
     config: &ParserConfig
-) -> Result<Option<HashMap<String, String>>, ParserErr>
+) -> Result<Option<Header>, ParserErr>
 where
     T: Read + Write,
 {
-    let mut headers = HashMap::new();
+    let mut headers = Header::new();
     let mut size: usize = 0;
     
     loop {
@@ -67,7 +67,7 @@ where
                 ParserErr::InvalidInput(err.to_string())
             })?;
 
-            headers.insert(field.to_lowercase(), value.to_owned());
+            headers.insert_header((field, value));
         }
     }
 }
