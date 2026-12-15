@@ -8,7 +8,7 @@
 //! ```no_run
 //! # use std::io::Cursor;
 //! # use std::io::{BufRead, BufReader, Read, Write};
-//! # use http_parser::{Parser, ParserConfig};
+//! # use cinis_http_parser::{Parser, ParserConfig};
 //! fn mock_tcp_stream(inner: &[u8]) -> Cursor<Vec<u8>> {
 //!    let mut src = Cursor::new(inner.to_vec());
 //!    src.set_position(0);

@@ -134,7 +134,7 @@ mod parse_chunked_body {
         let input = b"5\r\nHello\r\n6\r\n World\r\n0\r\n\r\n";
         let mut headers = HashMap::new();
 
-        headers.insert("Transfer-Encoding".to_string(), "chunked".to_string());
+        headers.insert("transfer-encoding".to_string(), "chunked".to_string());
         
         let mut stream = mock_stream(input);
 
@@ -157,7 +157,7 @@ mod parse_chunked_body {
         config.set_max_body_size(11);
         
         headers.insert(
-            "Transfer-Encoding".to_string(), 
+            "transfer-encoding".to_string(), 
             "chunked".to_string()
         );
         
