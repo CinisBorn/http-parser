@@ -53,25 +53,3 @@ impl Default for ParserConfig {
         }
     }
 }
-
-impl ParserConfig {
-    /// Returns the max size of request line.
-    pub fn request_line_max_size(&self) -> usize {
-        self.req_line_max_size
-    }
-
-    /// Returns the max size of header.
-    pub fn header_max_size(&self) -> usize {
-        self.max_header_size
-    }
-
-    /// Returns the max number of headers.
-    pub fn number_of_headers(&self) -> usize {
-        self.max_num_header 
-    }
-
-    /// Returns the max size of message body
-    pub fn max_body_size(&self) -> usize {
-        self.max_body_size 
-    }
-}

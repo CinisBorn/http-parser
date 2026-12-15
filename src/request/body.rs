@@ -30,8 +30,8 @@ where
         ParserErr::InvalidInput(err.to_string())
     })?;
 
-    if content_length > config.max_body_size() {
-        return Err(ParserErr::ContentTooLarge(config.max_body_size()))
+    if content_length > config.max_body_size {
+        return Err(ParserErr::ContentTooLarge(config.max_body_size))
     }
 
     let available_data = src.fill_buf().map_err(|e| ParserErr::Io(e))?;
@@ -109,8 +109,8 @@ pub fn decode_chunked_body<T: Read>(
 
         length += chunk.len() + 2;
 
-        if length > config.max_body_size() {
-            return Err(ParserErr::ContentTooLarge(config.max_body_size()))
+        if length > config.max_body_size {
+            return Err(ParserErr::ContentTooLarge(config.max_body_size))
         }
         
         chunks.append(&mut chunk);

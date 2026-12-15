@@ -29,11 +29,11 @@ where
             ))
         }
 
-        if size > config.header_max_size() {
+        if size > config.max_header_size {
             return Err(ParserErr::TooLong(431))
         }
         
-        if headers.len() >= config.number_of_headers() {
+        if headers.len() >= config.max_num_header {
             return Err(ParserErr::TooManyItems(431))
         }
         
@@ -97,7 +97,7 @@ where
             src.consume(length);
             size += length;
 
-            if size > config.request_line_max_size() {
+            if size > config.req_line_max_size {
                 return Err(ParserErr::TooLong(414))
             }
             
