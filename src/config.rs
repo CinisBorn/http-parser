@@ -1,3 +1,18 @@
+//! Provides `ParserConfig` type for parsing configuration.
+//! 
+//! Configuration options includes
+//! 
+//! - Max request line size
+//! - Max body size
+//! - Max number of header
+//! - Max header fields size
+//! 
+//! New configuration may be included in future versions.
+//! 
+//! `CRLF` characteres are considered in the calculation.
+//! 
+//! For more information see [`ParserConfig`] type documentation.
+
 const MAX_REQUEST_LINE_SIZE: usize = 8 * 1024;
 const MAX_BODY_SIZE: usize = 10 * 1024 * 1024;
 const MAX_HEADER_SIZE: usize = 16 * 1024;
