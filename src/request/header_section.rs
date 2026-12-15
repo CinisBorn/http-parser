@@ -8,7 +8,7 @@ use cinis_http_core::request::{HttpVersion, RequestLine};
 
 use crate::error::ParserErr;
 use crate::helpers::find_line;
-use crate::ParserConfig;
+use crate::config::ParserConfig;
 
 pub(crate) fn parse_headers<T>(
     src: &mut BufReader<T>,

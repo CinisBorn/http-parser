@@ -5,7 +5,7 @@ use std::io::{BufRead, BufReader, Read};
 use cinis_http_core::headers::Header;
 
 use crate::error::ParserErr;
-use crate::ParserConfig;
+use crate::config::ParserConfig;
 use crate::helpers::find_line;
 
 pub(crate) mod check;

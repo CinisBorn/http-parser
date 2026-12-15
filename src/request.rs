@@ -7,7 +7,7 @@ use cinis_http_core::headers::Header;
 use cinis_http_core::request::Request;
 use std::io::{BufReader, Read, Write};
 
-use crate::ParserConfig;
+use crate::config::ParserConfig;
 use crate::error::ParserErr;
 use crate::request::body::decode_chunked_body;
 
