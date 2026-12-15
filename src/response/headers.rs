@@ -5,8 +5,6 @@
 //! 
 //! check "headers_sections" at request folder for parsing logic.
 
-use std::fmt::Display;
-
 use cinis_http_core::{headers::Header, response::StatusCode};
 
 use crate::response::{SerializationConfing};
@@ -26,14 +24,6 @@ pub(crate) fn insert_header_with_list_value<T: AsRef<str>> (
     value.pop();
 
     headers.insert_header((key, &value));
-}
-
-pub(crate) fn insert_header<T: Display>(
-    headers: &mut Header,
-    key: &str, 
-    value: T,
-) {
-    headers.insert_header((key, value.to_string().as_str()));
 }
 
 pub(crate) fn serialize_headers(
@@ -75,7 +65,7 @@ pub(crate) fn content_length(
     let should_insert = !matches!(config.status.as_str(), "204");
     
     if should_insert {
-        insert_header(headers, "Content-Length", length);
+        headers.insert_header(("content-length", &length.to_string()));
     }
 }
 
@@ -119,7 +109,7 @@ mod serialization {
     #[test]
     fn insert_header_successfully() {
         let mut headers = Header::new();
-        insert_header(&mut headers, "Content-Length", 10);
+        headers.insert_header(("content-length", "10"));
 
         assert_eq!(headers.get("content-length").unwrap(), "10");
     }
