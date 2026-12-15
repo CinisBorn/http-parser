@@ -229,7 +229,7 @@ mod request_line {
         let mut reader = mock_reader(b"GET /test HTTP/1.1\r\n\r\n");
         let mut config = ParserConfig::default();
 
-        config.set_request_line_max_size(1);
+        config.req_line_max_size = 1;
         
         let _ = parse_req_line(&mut reader, &config).unwrap();
     }
@@ -293,7 +293,7 @@ mod headers_parsing {
         let mut src = mock_reader(b"Host: localhost\r\n\r\n");
         let mut config = ParserConfig::default();
         
-        config.set_header_max_size(1);
+        config.max_header_size = 1;
         
         parse_headers(&mut src, &config).unwrap();
     }
@@ -308,7 +308,7 @@ mod headers_parsing {
         );
         let mut config = ParserConfig::default();
 
-        config.set_max_num_headers(1);
+        config.max_num_header = 1;
         parse_headers(&mut src, &config).unwrap();
     }
 

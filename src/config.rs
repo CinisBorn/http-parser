@@ -12,10 +12,10 @@ const MAX_BODY_SIZE: usize = 10 * 1024 * 1024;
 /// You can change the parsing behavior process setting configurations.
 /// It includes, but it's not limited to: Policy of max size.
 pub struct ParserConfig {
-    req_line_max_size: usize,
-    max_header_size: usize,
-    max_num_header: usize,
-    max_body_size: usize
+    pub req_line_max_size: usize,
+    pub max_header_size: usize,
+    pub max_num_header: usize,
+    pub max_body_size: usize
 }
 
 impl Default for ParserConfig {
@@ -30,41 +30,21 @@ impl Default for ParserConfig {
 }
 
 impl ParserConfig {
-    /// Sets a request line max size. By default, the max size is `8kib` .
-    /// See [`MAX_REQUEST_LINE_SIZE`].
-    pub fn set_request_line_max_size(&mut self, value: usize) {
-        self.req_line_max_size = value
-    }
-
     /// Returns  the current request line max size.
     pub fn request_line_max_size(&self) -> usize {
         self.req_line_max_size
     }
 
-    /// Sets the max size of request header. 
-    pub fn set_header_max_size(&mut self, value: usize) {
-        self.max_header_size = value
-    }
-    
     /// Returns the current header max size.
     pub fn header_max_size(&self) -> usize {
         self.max_header_size
     }
 
-    pub fn set_max_num_headers(&mut self, value: usize) {
-        self.max_num_header = value
-    }
-    
     /// Returns the max  number of headers.
     pub fn number_of_headers(&self) -> usize {
         self.max_num_header 
     }
 
-    /// Sets the max body size from a request. 
-    pub fn set_max_body_size(&mut self, value: usize) {
-        self.max_body_size = value
-    }
-    
     /// Returns the max  number of headers.
     pub fn max_body_size(&self) -> usize {
         self.max_body_size 

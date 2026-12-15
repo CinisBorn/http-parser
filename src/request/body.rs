@@ -155,7 +155,7 @@ mod parse_chunked_body {
         let mut config = ParserConfig::default();
         let mut headers = Header::new();
 
-        config.set_max_body_size(11);
+        config.max_body_size = 1;
         
         headers.insert_header(("transfer-encoding", "chunked"));
         
@@ -182,7 +182,7 @@ mod body_parsing {
         let mut headers = Header::new();
         let mut config = ParserConfig::default();
 
-        config.set_max_body_size(5);
+        config.max_body_size = 5;
         headers.insert_header(("Content-length", "17"));
         
         read_body(&mut src, Some(&headers), &config).unwrap();
