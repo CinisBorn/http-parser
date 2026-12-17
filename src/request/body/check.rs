@@ -32,6 +32,7 @@ pub(crate) fn body_framing_method(
 #[cfg(test)]
 mod framing {
     use super::*;
+    use core::panic;
 
     #[test]
     fn return_correct_framing_method() {
@@ -40,8 +41,8 @@ mod framing {
         headers.insert_header(("content-length", "12"));
 
         match body_framing_method(Some(headers).as_ref()).unwrap() {
-            BodyProcessMethod::ContentLength => assert!(true),
-            _ => assert!(false),
+            BodyProcessMethod::ContentLength => {}
+            _ => panic!(),
         }
     }
 
@@ -62,8 +63,8 @@ mod framing {
         let res = body_framing_method(None).unwrap();
 
         match res {
-            BodyProcessMethod::None => assert!(true),
-            _ => assert!(false),
+            BodyProcessMethod::None => {}
+            _ => panic!(),
         }
     }
 }

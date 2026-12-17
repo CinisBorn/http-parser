@@ -166,13 +166,13 @@ mod request_line {
         let res = parse_req_line(&mut src, &config).unwrap();
 
         match res.method() {
-            Method::GET => assert!(true),
-            _ => assert!(false),
+            Method::GET => {}
+            _ => panic!(),
         }
 
         match res.version() {
-            HttpVersion::V1 => assert!(true),
-            _ => assert!(false),
+            HttpVersion::V1 => {}
+            _ => panic!(),
         }
 
         assert_eq!(res.target(), "/");
@@ -185,8 +185,8 @@ mod request_line {
         let res = parse_req_line(&mut src, &config).err().unwrap();
 
         match res {
-            ParserErr::UnsupportedHttpVersion(_) => return Ok(()),
-            _ => return Err(()),
+            ParserErr::UnsupportedHttpVersion(_) => Ok(()),
+            _ => Err(()),
         }
     }
 
