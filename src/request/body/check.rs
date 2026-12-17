@@ -20,12 +20,12 @@ pub(crate) fn body_framing_method(
         }
 
         if is_content {
-            return Ok(BodyProcessMethod::ContentLength);
+            Ok(BodyProcessMethod::ContentLength)
         } else {
-            return Ok(BodyProcessMethod::TransferCoding);
+            Ok(BodyProcessMethod::TransferCoding)
         }
     } else {
-        return Ok(BodyProcessMethod::None);
+        Ok(BodyProcessMethod::None)
     }
 }
 
@@ -37,10 +37,7 @@ mod framing {
     fn return_correct_framing_method() {
         let mut headers = Header::new();
 
-        headers.insert_header((
-            "content-length", 
-            "12"
-        ));
+        headers.insert_header(("content-length", "12"));
 
         match body_framing_method(Some(headers).as_ref()).unwrap() {
             BodyProcessMethod::ContentLength => assert!(true),
@@ -53,15 +50,9 @@ mod framing {
     fn conflict_is_error() {
         let mut headers = Header::new();
 
-        headers.insert_header((
-            "Content-Length", 
-            "12"
-        ));
-        
-        headers.insert_header((
-            "Transfer-Encoding", 
-            "chunked"
-        ));
+        headers.insert_header(("Content-Length", "12"));
+
+        headers.insert_header(("Transfer-Encoding", "chunked"));
 
         body_framing_method(Some(headers).as_ref()).unwrap();
     }

@@ -4,8 +4,8 @@ use std::io::{BufRead, BufReader, Read};
 
 use cinis_http_core::headers::Header;
 
-use crate::error::ParserErr;
 use crate::config::ParserConfig;
+use crate::error::ParserErr;
 use crate::helpers::find_line;
 
 pub(crate) mod check;
@@ -13,7 +13,7 @@ pub(crate) mod check;
 pub(crate) fn read_body<T>(
     src: &mut BufReader<T>,
     headers: Option<&Header>,
-    config: &ParserConfig
+    config: &ParserConfig,
 ) -> Result<Option<Vec<u8>>, ParserErr>
 where
     T: Read,
@@ -21,20 +21,20 @@ where
     let Some(headers) = headers else {
         return Ok(None);
     };
-    
+
     let Some(content_length) = headers.get("content-length") else {
         return Ok(None);
     };
 
-    let content_length = content_length.parse::<usize>().map_err(|err| {
-        ParserErr::InvalidInput(err.to_string())
-    })?;
+    let content_length = content_length
+        .parse::<usize>()
+        .map_err(|err| ParserErr::InvalidInput(err.to_string()))?;
 
     if content_length > config.max_body_size {
-        return Err(ParserErr::ContentTooLarge(config.max_body_size))
+        return Err(ParserErr::ContentTooLarge(config.max_body_size));
     }
 
-    let available_data = src.fill_buf().map_err(|e| ParserErr::Io(e))?;
+    let available_data = src.fill_buf().map_err(ParserErr::Io)?;
     let from_buffer = available_data.len().min(content_length);
     let remaining = content_length - from_buffer;
     let mut body = vec![0u8; content_length];
@@ -52,67 +52,66 @@ where
 }
 
 /// Decode and parses a chunked body.
-/// 
+///
 /// # Errors
-/// 
+///
 /// Returns an error if the `Transfer-Encoding` header from request
 /// is not "chunked". It can change in the future.
-/// 
+///
 /// If the value of `Transfer-Encoding`  is not UTF-8 or if the value
-/// includes  additional characters such as trailing whitespaces an error is returned. 
-/// 
+/// includes  additional characters such as trailing whitespaces an error is returned.
+///
 ///  Returns an *I/O* error if a [`Read`] error is triggered.
 pub fn decode_chunked_body<T: Read>(
     src: &mut BufReader<T>,
     headers: Option<&Header>,
-    config: &ParserConfig
-)
--> Result<Option<Vec<u8>>, ParserErr>{
+    config: &ParserConfig,
+) -> Result<Option<Vec<u8>>, ParserErr> {
     let Some(headers) = headers else {
-        return Ok(None)
+        return Ok(None);
     };
 
     let Some(coding) = headers.get("transfer-encoding") else {
-        return Ok(None)
+        return Ok(None);
     };
 
     if coding != "chunked" {
-        return Err(ParserErr::InvalidTransferEncoding(coding.to_owned()))
+        return Err(ParserErr::InvalidTransferEncoding(coding.to_owned()));
     }
 
     let mut chunks = vec![];
     let mut length: usize = 0;
 
     loop {
-        let available_content = src.fill_buf().map_err(|e| ParserErr::Io(e))?;
-        
-        let chunk_size = if let Some(pos) =  find_line(available_content) {
+        let available_content = src.fill_buf().map_err(ParserErr::Io)?;
+
+        let chunk_size = if let Some(pos) = find_line(available_content) {
             let content = &available_content[..pos].to_owned();
             src.consume(content.len() + 2);
 
-            let size = std::str::from_utf8(content)
-                .map_err(|e| ParserErr::InvalidInput(e.to_string()))?;
-            let size = usize::from_str_radix(size, 16).unwrap();
+            let size =
+                std::str::from_utf8(content).map_err(|e| ParserErr::InvalidInput(e.to_string()))?;
 
-            size 
+            usize::from_str_radix(size, 16).unwrap()
         } else {
-            continue 
+            continue;
         };
 
         if chunk_size == 0 {
             return Ok(Some(chunks));
         };
-        
+
         let mut chunk = vec![0u8; chunk_size];
-    
-        src.read_exact(&mut chunk[..chunk_size]).map_err(|e|  ParserErr::Io(e))?;
+
+        src.read_exact(&mut chunk[..chunk_size])
+            .map_err(ParserErr::Io)?;
 
         length += chunk.len() + 2;
 
         if length > config.max_body_size {
-            return Err(ParserErr::ContentTooLarge(config.max_body_size))
+            return Err(ParserErr::ContentTooLarge(config.max_body_size));
         }
-        
+
         chunks.append(&mut chunk);
         src.consume(2);
     }
@@ -122,28 +121,25 @@ pub fn decode_chunked_body<T: Read>(
 mod parse_chunked_body {
     use super::*;
     use std::io::Cursor;
-    
+
     fn mock_stream(input: &[u8]) -> BufReader<Cursor<&[u8]>> {
         let mut cursor = Cursor::new(input);
         cursor.set_position(0);
-    
+
         BufReader::new(cursor)
     }
-    
+
     #[test]
     fn decode_successfully() {
         let input = b"5\r\nHello\r\n6\r\n World\r\n0\r\n\r\n";
         let mut headers = Header::new();
 
         headers.insert_header(("transfer-encoding", "chunked"));
-        
+
         let mut stream = mock_stream(input);
 
-        let res = decode_chunked_body(
-            &mut stream, 
-            Some(&headers),
-            &ParserConfig::default()
-        ).unwrap();
+        let res =
+            decode_chunked_body(&mut stream, Some(&headers), &ParserConfig::default()).unwrap();
 
         res.unwrap();
     }
@@ -156,9 +152,9 @@ mod parse_chunked_body {
         let mut headers = Header::new();
 
         config.max_body_size = 1;
-        
+
         headers.insert_header(("transfer-encoding", "chunked"));
-        
+
         decode_chunked_body(&mut src, Some(&headers), &config).unwrap();
     }
 }
@@ -167,16 +163,16 @@ mod parse_chunked_body {
 mod body_parsing {
     use super::*;
     use std::io::Cursor;
-    
+
     fn mock_stream(input: &[u8]) -> BufReader<Cursor<&[u8]>> {
         let mut cursor = Cursor::new(input);
         cursor.set_position(0);
-    
+
         BufReader::new(cursor)
     }
-    
+
     #[test]
-    #[should_panic] 
+    #[should_panic]
     fn fail_if_max_size_is_exceeded() {
         let mut src = mock_stream(b"lorem ipsom dolor");
         let mut headers = Header::new();
@@ -184,7 +180,7 @@ mod body_parsing {
 
         config.max_body_size = 5;
         headers.insert_header(("Content-length", "17"));
-        
+
         read_body(&mut src, Some(&headers), &config).unwrap();
     }
 }

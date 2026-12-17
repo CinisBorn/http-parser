@@ -26,39 +26,27 @@ impl Parser {
     ///
     /// Returns a [`ParserErr`] if it's not possible to parse the request.
     pub fn request<T: Read + Write>(
-        src: &mut T, 
-        config: &ParserConfig
+        src: &mut T,
+        config: &ParserConfig,
     ) -> Result<Request, ParserErr> {
         let mut src = BufReader::new(src);
-        
+
         let start_line = parse_req_line(&mut src, config)?;
         let headers = parse_headers(&mut src, config)?;
         let body = Self::request_body(&mut src, config, headers.as_ref())?;
-        
+
         Ok(Request::build(start_line, headers, body))
     }
 
     fn request_body<BT: Read>(
         src: &mut BufReader<BT>,
         config: &ParserConfig,
-        headers: Option<&Header>
+        headers: Option<&Header>,
     ) -> Result<Option<Vec<u8>>, ParserErr> {
         let body_method = check::body_framing_method(headers)?;
         let body = match body_method {
-            check::BodyProcessMethod::ContentLength => {
-                read_body(
-                    src, 
-                    headers, 
-                    config
-                )?
-            }
-            check::BodyProcessMethod::TransferCoding => {
-                decode_chunked_body(
-                    src,
-                    headers, 
-                    config
-                )?
-            }
+            check::BodyProcessMethod::ContentLength => read_body(src, headers, config)?,
+            check::BodyProcessMethod::TransferCoding => decode_chunked_body(src, headers, config)?,
             check::BodyProcessMethod::None => None,
         };
 
@@ -68,15 +56,15 @@ impl Parser {
 
 #[cfg(test)]
 mod parsing {
-    use std::io::Cursor;
     use cinis_http_core::Method;
+    use std::io::Cursor;
 
     use super::*;
 
     #[test]
     fn parse_request() {
         let mut source = Cursor::new(b"GET / HTTP/1.1\r\n\r\n".to_vec());
-        let parser  = Parser::request(&mut source, &ParserConfig::default());
+        let parser = Parser::request(&mut source, &ParserConfig::default());
         let request = parser.unwrap();
 
         assert_eq!(request.request_line().method(), Method::GET);
@@ -87,20 +75,15 @@ mod parsing {
         let mut source = Cursor::new(
             b"GET / HTTP/1.1\r\n\
             Content-length: 5\r\n\r\n\
-            Hello".to_vec()
+            Hello"
+                .to_vec(),
         );
-        let parser = Parser::request(
-            &mut source, 
-            &ParserConfig::default()
-        );
-        
+        let parser = Parser::request(&mut source, &ParserConfig::default());
+
         let request = parser.unwrap();
         let request = request.body().unwrap().to_vec();
         let request = String::from_utf8(request).unwrap();
-        
-        assert_eq!(
-            request, 
-            "Hello"
-        );
+
+        assert_eq!(request, "Hello");
     }
 }

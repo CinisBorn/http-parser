@@ -4,7 +4,7 @@ use cinis_http_core::headers::Header;
 use headers::serialize_headers;
 
 use cinis_http_core::Method;
-use cinis_http_core::response::{Response};
+use cinis_http_core::response::Response;
 
 use crate::response::headers::content_length;
 
@@ -20,17 +20,14 @@ pub(crate) struct SerializationConfing {
 
 pub struct Serializer {
     method: Method,
-    response: Response
+    response: Response,
 }
 
 impl Serializer {
     pub fn new(response: Response, method: Method) -> Self {
-        Self {
-            method,
-            response
-        }
+        Self { method, response }
     }
-    
+
     /// Serializes an HTTP [`Response`].
     pub fn serialize(&mut self) -> Vec<u8> {
         let config = SerializationConfing {
@@ -41,10 +38,7 @@ impl Serializer {
         let mut headers = Header::new();
 
         let status_line = status::serialize("HTTP/1.1", &config.status);
-        let (len, data) = body::MessageBody::serialize(
-            self.response.body().cloned(), 
-            &config
-        );
+        let (len, data) = body::MessageBody::serialize(self.response.body().cloned(), &config);
 
         // initializes some headers if needed.
         content_length(len, &mut headers, &config);
@@ -63,10 +57,7 @@ impl Serializer {
     /// Serializes an HTTP response with a status code `503` (Service Unavailable).
     pub fn service_unavailable(&self) -> Vec<u8> {
         let mut response = Vec::new();
-        let status_line = status::serialize(
-            "HTTP/1.1", 
-            &self.response.status().code()
-        );
+        let status_line = status::serialize("HTTP/1.1", &self.response.status().code());
 
         response.extend_from_slice(&status_line);
         response.extend_from_slice(b"\r\n");
@@ -93,16 +84,16 @@ impl Serializer {
 
 #[cfg(test)]
 mod serialization {
-    use std::collections::HashMap;
     use super::*;
+    use std::collections::HashMap;
 
     #[test]
-    fn serialize_successfully(){
+    fn serialize_successfully() {
         let mut res = Response::default();
-        
+
         res.set_headers(HashMap::from_iter(vec![(
-            "Connection".to_string(), 
-            "close".to_string()
+            "Connection".to_string(),
+            "close".to_string(),
         )]));
 
         let mut content = Serializer::new(res, Method::GET);

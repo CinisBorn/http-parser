@@ -6,41 +6,39 @@ use cinis_http_core::Method;
 use cinis_http_core::headers::Header;
 use cinis_http_core::request::{HttpVersion, RequestLine};
 
+use crate::config::ParserConfig;
 use crate::error::ParserErr;
 use crate::helpers::find_line;
-use crate::config::ParserConfig;
 
 pub(crate) fn parse_headers<T>(
     src: &mut BufReader<T>,
-    config: &ParserConfig
+    config: &ParserConfig,
 ) -> Result<Option<Header>, ParserErr>
 where
     T: Read + Write,
 {
     let mut headers = Header::new();
     let mut size: usize = 0;
-    
+
     loop {
-        let buf = src.fill_buf().map_err(|e| ParserErr::Io(e))?;
-      
+        let buf = src.fill_buf().map_err(ParserErr::Io)?;
+
         if buf.is_empty() {
-            return Err(ParserErr::InvalidInput(
-                "Connection closed".to_owned()
-            ))
+            return Err(ParserErr::InvalidInput("Connection closed".to_owned()));
         }
 
         if size > config.max_header_size {
-            return Err(ParserErr::TooLong(431))
+            return Err(ParserErr::TooLong(431));
         }
-        
+
         if headers.len() >= config.max_num_header {
-            return Err(ParserErr::TooManyItems(431))
+            return Err(ParserErr::TooManyItems(431));
         }
-        
+
         if let Some(pos) = find_line(buf) {
             let line = &buf[..pos].to_owned();
             let length = line.len() + 2;
-            
+
             size += length;
             src.consume(length);
 
@@ -59,13 +57,11 @@ where
             let field = &line[..colon_position];
             let value = &line[colon_position + 2..];
 
-            let field = std::str::from_utf8(field).map_err(|err| {
-                ParserErr::InvalidInput(err.to_string())
-            })?;
+            let field = std::str::from_utf8(field)
+                .map_err(|err| ParserErr::InvalidInput(err.to_string()))?;
 
-            let value = std::str::from_utf8(value).map_err(|err| {
-                ParserErr::InvalidInput(err.to_string())
-            })?;
+            let value = std::str::from_utf8(value)
+                .map_err(|err| ParserErr::InvalidInput(err.to_string()))?;
 
             headers.insert_header((field, value));
         }
@@ -73,34 +69,32 @@ where
 }
 
 pub(crate) fn parse_req_line<T>(
-    src: &mut BufReader<T>, 
-    config:  &ParserConfig
-) -> Result<RequestLine, ParserErr> 
-where 
-    T: Read
+    src: &mut BufReader<T>,
+    config: &ParserConfig,
+) -> Result<RequestLine, ParserErr>
+where
+    T: Read,
 {
     let mut size: usize = 0;
-    
+
     loop {
-        let buf = src.fill_buf().map_err(|e| ParserErr::Io(e))?;
+        let buf = src.fill_buf().map_err(ParserErr::Io)?;
 
         if buf.is_empty() {
-            return Err(ParserErr::InvalidInput(
-                "Connection Closed".to_owned()
-            ));
+            return Err(ParserErr::InvalidInput("Connection Closed".to_owned()));
         }
-        
+
         if let Some(pos) = find_line(buf) {
             let line = buf[..pos].to_owned();
             let length = line.len() + 2;
-            
+
             src.consume(length);
             size += length;
 
             if size > config.req_line_max_size {
-                return Err(ParserErr::TooLong(414))
+                return Err(ParserErr::TooLong(414));
             }
-            
+
             let mut items = line.split(|byte| *byte == b' ');
 
             let met = items
@@ -117,23 +111,20 @@ where
                 return Err(ParserErr::TooManyItems(400));
             }
 
-            let method = std::str::from_utf8(met).map_err(|err| {
-                ParserErr::InvalidInput(err.to_string())
-            })?;
-            
-            let target = std::str::from_utf8(tar).map_err(|err| {
-                ParserErr::InvalidInput(err.to_string())
-            })?;
+            let method =
+                std::str::from_utf8(met).map_err(|err| ParserErr::InvalidInput(err.to_string()))?;
 
-            let version = std::str::from_utf8(ver).map_err(|err| {
-                ParserErr::InvalidInput(err.to_string())
-            })?;
+            let target =
+                std::str::from_utf8(tar).map_err(|err| ParserErr::InvalidInput(err.to_string()))?;
+
+            let version =
+                std::str::from_utf8(ver).map_err(|err| ParserErr::InvalidInput(err.to_string()))?;
 
             let met = Method::to_method(method).ok_or_else(|| {
                 let message = format!("Unknown method: {}", method.to_owned());
                 ParserErr::InvalidInput(message)
             })?;
-            
+
             let ver = HttpVersion::from(version);
 
             if let HttpVersion::Unsupported(v) = ver {
@@ -230,7 +221,7 @@ mod request_line {
         let mut config = ParserConfig::default();
 
         config.req_line_max_size = 1;
-        
+
         let _ = parse_req_line(&mut reader, &config).unwrap();
     }
 }
@@ -259,7 +250,7 @@ mod headers_parsing {
         let res = parse_headers(&mut src, &ParserConfig::default())
             .unwrap()
             .unwrap();
-        
+
         assert_eq!(res.get("host").unwrap(), "127.0.0.1");
     }
 
@@ -278,7 +269,7 @@ mod headers_parsing {
     #[test]
     fn bad_formatted_headers_fail() -> Result<(), ()> {
         let mut src = mock_reader(b"host 127.0.0.1\r\n\r\n");
-        
+
         let res = parse_headers(&mut src, &ParserConfig::default()).unwrap_err();
 
         match res {
@@ -292,9 +283,9 @@ mod headers_parsing {
     fn fail_if_max_size_exceed() {
         let mut src = mock_reader(b"Host: localhost\r\n\r\n");
         let mut config = ParserConfig::default();
-        
+
         config.max_header_size = 1;
-        
+
         parse_headers(&mut src, &config).unwrap();
     }
 
@@ -304,7 +295,7 @@ mod headers_parsing {
         let mut src = mock_reader(
             b"Host: Localhost\r\n\
             Test-Header: ops..\r\n\
-            \r\n"
+            \r\n",
         );
         let mut config = ParserConfig::default();
 
@@ -318,10 +309,9 @@ mod headers_parsing {
             b"Host: Localhost\r\n\
             Connection: close\r\n\
             Content-Length: 10\r\n\
-            It: should work\r\n\r\n"
+            It: should work\r\n\r\n",
         );
 
         parse_headers(&mut src, &ParserConfig::default()).unwrap();
     }
 }
-

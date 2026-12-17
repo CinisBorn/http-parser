@@ -18,15 +18,15 @@
 //! }
 //!
 //! let mut stream = mock_tcp_stream(b"GET / HTTP/1.1");
-//! 
+//!
 //! Parser::request(&mut stream, &ParserConfig::default());
 //! ```
 
 mod helpers;
 mod request;
 
-pub mod error;
 pub mod config;
+pub mod error;
 pub mod response;
 
 pub use request::Parser;

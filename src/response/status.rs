@@ -1,4 +1,4 @@
-//! Provides tools for status line serialization. 
+//! Provides tools for status line serialization.
 
 /// Serializes the status line of Response without the code phrasal.
 /// ```ignore
@@ -6,7 +6,7 @@
 /// # use http_parser::response::status::serialize;
 /// let res = serialize("HTTP/1.1", &StatusCode::Ok.code());
 /// let res = str::from_utf8(res.as_slice()).unwrap();
-/// 
+///
 /// assert_eq!("HTTP/1.1 200\r\n", res);
 /// ```
 pub(crate) fn serialize(version: &str, status: &str) -> Vec<u8> {
