@@ -45,6 +45,13 @@ pub struct ParserConfig {
 
 impl Default for ParserConfig {
     fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ParserConfig {
+    /// Creates a default instance of `ParserConfig`.
+    pub fn new() -> Self {
         Self {
             req_line_max_size: MAX_REQUEST_LINE_SIZE,
             max_header_size: MAX_HEADER_SIZE,
