@@ -64,7 +64,7 @@ mod parsing {
     #[test]
     fn parse_request() {
         let mut source = Cursor::new(b"GET / HTTP/1.1\r\n\r\n".to_vec());
-        let parser = Parser::request(&mut source, &ParserConfig::default());
+        let parser = Parser::request(&mut source, &ParserConfig::new());
         let request = parser.unwrap();
 
         assert_eq!(request.request_line().method(), Method::GET);
@@ -78,7 +78,7 @@ mod parsing {
             Hello"
                 .to_vec(),
         );
-        let parser = Parser::request(&mut source, &ParserConfig::default());
+        let parser = Parser::request(&mut source, &ParserConfig::new());
 
         let request = parser.unwrap();
         let request = request.body().unwrap().to_vec();

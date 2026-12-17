@@ -138,8 +138,7 @@ mod parse_chunked_body {
 
         let mut stream = mock_stream(input);
 
-        let res =
-            decode_chunked_body(&mut stream, Some(&headers), &ParserConfig::default()).unwrap();
+        let res = decode_chunked_body(&mut stream, Some(&headers), &ParserConfig::new()).unwrap();
 
         res.unwrap();
     }
@@ -148,7 +147,7 @@ mod parse_chunked_body {
     #[should_panic]
     fn max_size_exceeded() {
         let mut src = mock_stream(b"5\r\nhello\r\n\r\n");
-        let mut config = ParserConfig::default();
+        let mut config = ParserConfig::new();
         let mut headers = Header::new();
 
         config.max_body_size = 1;
@@ -176,7 +175,7 @@ mod body_parsing {
     fn fail_if_max_size_is_exceeded() {
         let mut src = mock_stream(b"lorem ipsom dolor");
         let mut headers = Header::new();
-        let mut config = ParserConfig::default();
+        let mut config = ParserConfig::new();
 
         config.max_body_size = 5;
         headers.insert_header(("Content-length", "17"));

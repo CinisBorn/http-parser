@@ -19,7 +19,7 @@
 //!
 //! let mut stream = mock_tcp_stream(b"GET / HTTP/1.1");
 //!
-//! Parser::request(&mut stream, &ParserConfig::default());
+//! Parser::request(&mut stream, &ParserConfig::new());
 //! ```
 
 mod helpers;

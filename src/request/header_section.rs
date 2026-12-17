@@ -155,14 +155,14 @@ mod request_line {
     #[test]
     fn parse_request_line() {
         let mut src = mock_reader(b"GET / HTTP/1.1\r\n\r\n");
-        let config = ParserConfig::default();
+        let config = ParserConfig::new();
         parse_req_line(&mut src, &config).unwrap();
     }
 
     #[test]
     fn parsed_content_is_correct() {
         let mut src = mock_reader(b"GET / HTTP/1.1\r\n\r\n");
-        let config = ParserConfig::default();
+        let config = ParserConfig::new();
         let res = parse_req_line(&mut src, &config).unwrap();
 
         match res.method() {
@@ -181,7 +181,7 @@ mod request_line {
     #[test]
     fn unsupported_http_version_fail() -> Result<(), ()> {
         let mut src = mock_reader(b"GET / HTTP/2.0\r\n\r\n");
-        let config = ParserConfig::default();
+        let config = ParserConfig::new();
         let res = parse_req_line(&mut src, &config).err().unwrap();
 
         match res {
@@ -193,7 +193,7 @@ mod request_line {
     #[test]
     fn invalid_input_fail() -> Result<(), ()> {
         let mut src = mock_reader(b"GET HTTP/2.0\r\n\r\n");
-        let config = ParserConfig::default();
+        let config = ParserConfig::new();
         let res = parse_req_line(&mut src, &config).err().unwrap();
 
         match res {
@@ -205,7 +205,7 @@ mod request_line {
     #[test]
     fn too_many_items_fail() -> Result<(), ()> {
         let mut src = mock_reader(b"GET / HTTP/2.0 abc\r\n\r\n");
-        let config = ParserConfig::default();
+        let config = ParserConfig::new();
         let res = parse_req_line(&mut src, &config).err().unwrap();
 
         match res {
@@ -218,7 +218,7 @@ mod request_line {
     #[should_panic]
     fn fail_if_max_size_is_exceeded() {
         let mut reader = mock_reader(b"GET /test HTTP/1.1\r\n\r\n");
-        let mut config = ParserConfig::default();
+        let mut config = ParserConfig::new();
 
         config.req_line_max_size = 1;
 
@@ -237,7 +237,7 @@ mod headers_parsing {
             \r\n",
         );
 
-        parse_headers(&mut src, &ParserConfig::default()).unwrap();
+        parse_headers(&mut src, &ParserConfig::new()).unwrap();
     }
 
     #[test]
@@ -247,7 +247,7 @@ mod headers_parsing {
             \r\n",
         );
 
-        let res = parse_headers(&mut src, &ParserConfig::default())
+        let res = parse_headers(&mut src, &ParserConfig::new())
             .unwrap()
             .unwrap();
 
@@ -258,7 +258,7 @@ mod headers_parsing {
     fn request_without_headers_pass() -> Result<(), ()> {
         let mut src = mock_reader(b"\r\n");
 
-        let res = parse_headers(&mut src, &ParserConfig::default()).unwrap();
+        let res = parse_headers(&mut src, &ParserConfig::new()).unwrap();
 
         match res {
             Some(_) => Err(()),
@@ -270,7 +270,7 @@ mod headers_parsing {
     fn bad_formatted_headers_fail() -> Result<(), ()> {
         let mut src = mock_reader(b"host 127.0.0.1\r\n\r\n");
 
-        let res = parse_headers(&mut src, &ParserConfig::default()).unwrap_err();
+        let res = parse_headers(&mut src, &ParserConfig::new()).unwrap_err();
 
         match res {
             ParserErr::InvalidInput(_) => Ok(()),
@@ -282,7 +282,7 @@ mod headers_parsing {
     #[should_panic]
     fn fail_if_max_size_exceed() {
         let mut src = mock_reader(b"Host: localhost\r\n\r\n");
-        let mut config = ParserConfig::default();
+        let mut config = ParserConfig::new();
 
         config.max_header_size = 1;
 
@@ -297,7 +297,7 @@ mod headers_parsing {
             Test-Header: ops..\r\n\
             \r\n",
         );
-        let mut config = ParserConfig::default();
+        let mut config = ParserConfig::new();
 
         config.max_num_header = 1;
         parse_headers(&mut src, &config).unwrap();
@@ -312,6 +312,6 @@ mod headers_parsing {
             It: should work\r\n\r\n",
         );
 
-        parse_headers(&mut src, &ParserConfig::default()).unwrap();
+        parse_headers(&mut src, &ParserConfig::new()).unwrap();
     }
 }
