@@ -14,39 +14,7 @@ pub(crate) fn parse_req_line<T>(
 where
     T: Read,
 {
-    let mut size = 0;
-
-    let line = loop {
-        let buf = src.fill_buf().map_err(ParserErr::Io)?;
-
-        if buf.is_empty() {
-            return Err(ParserErr::InvalidInput("Connection Closed".into()));
-        }
-
-        if let Some(pos) = find_line(buf) {
-            let length = pos + 2;
-
-            size += length;
-
-            if size > config.req_line_max_size {
-                return Err(ParserErr::TooLong(414));
-            }
-
-            let line = buf[..pos].to_vec();
-            src.consume(length);
-
-            break line;
-        }
-
-        let length = buf.len();
-        size += length;
-
-        if size > config.req_line_max_size {
-            return Err(ParserErr::TooLong(414));
-        }
-
-        src.consume(length);
-    };
+    let line = read_req_line(src, config.req_line_max_size)?;
 
     let mut items = line.split(|byte| *byte == b' ');
 
@@ -85,6 +53,43 @@ where
     }
 
     Ok(RequestLine::build(version, method, target))
+}
+
+fn read_req_line<T>(src: &mut BufReader<T>, max_size: usize) -> Result<Vec<u8>, ParserErr>
+where
+    T: Read,
+{
+    let mut line = Vec::new();
+
+    loop {
+        let buf = src.fill_buf().map_err(ParserErr::Io)?;
+
+        if buf.is_empty() {
+            return Err(ParserErr::InvalidInput("Connection Closed".into()));
+        }
+
+        if let Some(pos) = find_line(buf) {
+            if line.len() + pos + 2 > max_size {
+                return Err(ParserErr::TooLong(414));
+            }
+
+            line.extend_from_slice(&buf[..pos]);
+
+            src.consume(pos + 2);
+
+            return Ok(line);
+        }
+
+        let length = buf.len();
+
+        if line.len() + length > max_size {
+            return Err(ParserErr::TooLong(414));
+        }
+
+        line.extend_from_slice(buf);
+
+        src.consume(length);
+    }
 }
 
 use std::io::Cursor;
