@@ -2,6 +2,7 @@
 
 mod body;
 mod header_section;
+mod request_line;
 
 use cinis_http_core::headers::Header;
 use cinis_http_core::request::Request;
@@ -15,7 +16,7 @@ use body::decode_body_by_content_length;
 use body::framing;
 
 use header_section::parse_headers;
-use header_section::parse_req_line;
+use request_line::parse_req_line;
 
 pub struct Parser();
 
