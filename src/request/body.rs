@@ -8,7 +8,7 @@ use crate::config::ParserConfig;
 use crate::error::ParserErr;
 use crate::helpers::find_line;
 
-pub(crate) mod check;
+pub(crate) mod framing;
 
 pub(crate) fn read_body<T>(
     src: &mut BufReader<T>,

@@ -11,7 +11,7 @@ use crate::config::ParserConfig;
 use crate::error::ParserErr;
 use crate::request::body::decode_chunked_body;
 
-use body::check;
+use body::framing;
 use body::read_body;
 
 use header_section::parse_headers;
@@ -43,11 +43,13 @@ impl Parser {
         config: &ParserConfig,
         headers: Option<&Header>,
     ) -> Result<Option<Vec<u8>>, ParserErr> {
-        let body_method = check::body_framing_method(headers)?;
+        let body_method = framing::body_framing_method(headers)?;
         let body = match body_method {
-            check::BodyProcessMethod::ContentLength => read_body(src, headers, config)?,
-            check::BodyProcessMethod::TransferCoding => decode_chunked_body(src, headers, config)?,
-            check::BodyProcessMethod::None => None,
+            framing::BodyProcessMethod::ContentLength => read_body(src, headers, config)?,
+            framing::BodyProcessMethod::TransferCoding => {
+                decode_chunked_body(src, headers, config)?
+            }
+            framing::BodyProcessMethod::None => None,
         };
 
         Ok(body)

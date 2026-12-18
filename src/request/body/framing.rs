@@ -27,7 +27,7 @@ pub(crate) fn body_framing_method(
 }
 
 #[cfg(test)]
-mod framing {
+mod test {
     use super::*;
     use core::panic;
 
