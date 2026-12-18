@@ -11,21 +11,18 @@ pub(crate) enum BodyProcessMethod {
 pub(crate) fn body_framing_method(
     headers: Option<&Header>,
 ) -> Result<BodyProcessMethod, ParserErr> {
-    if let Some(headers) = headers {
-        let is_transfer = headers.check_key("transfer-encoding");
-        let is_content = headers.check_key("content-length");
+    let Some(headers) = headers else {
+        return Ok(BodyProcessMethod::None);
+    };
 
-        if is_content && is_transfer {
-            return Err(ParserErr::ConflictingBodyFraming);
-        }
+    let is_transfer = headers.check_key("transfer-encoding");
+    let is_content = headers.check_key("content-length");
 
-        if is_content {
-            Ok(BodyProcessMethod::ContentLength)
-        } else {
-            Ok(BodyProcessMethod::TransferCoding)
-        }
-    } else {
-        Ok(BodyProcessMethod::None)
+    match (is_content, is_transfer) {
+        (true, true) => Err(ParserErr::ConflictingBodyFraming),
+        (true, false) => Ok(BodyProcessMethod::ContentLength),
+        (false, true) => Ok(BodyProcessMethod::TransferCoding),
+        (false, false) => Ok(BodyProcessMethod::None),
     }
 }
 
