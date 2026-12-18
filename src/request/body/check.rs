@@ -50,11 +50,10 @@ mod framing {
 
     #[test]
     #[should_panic]
-    fn conflict_is_error() {
+    fn conflicting_framing_headers_return_error() {
         let mut headers = Header::new();
 
         headers.insert_header(("Content-Length", "12"));
-
         headers.insert_header(("Transfer-Encoding", "chunked"));
 
         body_framing_method(Some(headers).as_ref()).unwrap();
