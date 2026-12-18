@@ -1,3 +1,5 @@
+//! Tools for framing mechanism validation.
+
 use cinis_http_core::headers::Header;
 
 use crate::error::ParserErr;
@@ -8,6 +10,8 @@ pub(crate) enum BodyProcessMethod {
     None,
 }
 
+/// Checks and get the framing mechanism request 
+/// by the client.
 pub(crate) fn body_framing_method(
     headers: Option<&Header>,
 ) -> Result<BodyProcessMethod, ParserErr> {

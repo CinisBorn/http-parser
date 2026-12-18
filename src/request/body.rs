@@ -1,5 +1,17 @@
-//! Tools for body parsing.
-
+//! Tools for parsing HTTP message bodies.
+//!
+//! # Framing support
+//!
+//! This crate supports two message framing mechanisms:
+//!
+//! - `Content-Length`
+//! - `Transfer-Encoding: chunked`
+//!
+//! Additional framing mechanisms may be supported
+//! in the future.
+//!
+//! A request containing both framing mechanisms
+//! is considered invalid.
 use std::io::{BufRead, BufReader, Read};
 
 use cinis_http_core::headers::Header;
