@@ -60,12 +60,12 @@ mod framing {
     }
 
     #[test]
-    fn header_not_exists() {
+    fn framing_header_not_exists() {
         let res = body_framing_method(None).unwrap();
+        let res = matches!(res, BodyProcessMethod::None);
 
-        match res {
-            BodyProcessMethod::None => {}
-            _ => panic!(),
+        if !res {
+            panic!()
         }
     }
 }
