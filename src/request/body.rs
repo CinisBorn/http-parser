@@ -10,7 +10,7 @@ use crate::helpers::find_line;
 
 pub(crate) mod framing;
 
-pub(crate) fn read_body<T>(
+pub(crate) fn decode_body_by_content_length<T>(
     src: &mut BufReader<T>,
     headers: Option<&Header>,
     config: &ParserConfig,
@@ -180,6 +180,6 @@ mod body_parsing {
         config.max_body_size = 5;
         headers.insert_header(("Content-length", "17"));
 
-        read_body(&mut src, Some(&headers), &config).unwrap();
+        decode_body_by_content_length(&mut src, Some(&headers), &config).unwrap();
     }
 }
