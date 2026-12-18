@@ -10,7 +10,7 @@ pub(crate) enum BodyProcessMethod {
     None,
 }
 
-/// Checks and get the framing mechanism request 
+/// Checks and get the framing mechanism request
 /// by the client.
 pub(crate) fn body_framing_method(
     headers: Option<&Header>,

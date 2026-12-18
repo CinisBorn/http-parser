@@ -30,11 +30,7 @@ pub(crate) fn decode_body_by_content_length<T>(
 where
     T: Read,
 {
-    let Some(headers) = headers else {
-        return Ok(None);
-    };
-
-    let Some(content_length) = headers.get("content-length") else {
+    let Some(content_length) = headers.and_then(|headers| headers.get("content-length")) else {
         return Ok(None);
     };
 
@@ -46,19 +42,18 @@ where
         return Err(ParserErr::ContentTooLarge(config.max_body_size));
     }
 
-    let available_data = src.fill_buf().map_err(ParserErr::Io)?;
-    let from_buffer = available_data.len().min(content_length);
-    let remaining = content_length - from_buffer;
-    let mut body = vec![0u8; content_length];
+    let mut body = vec![0; content_length];
 
-    body[..from_buffer].copy_from_slice(&available_data[..from_buffer]);
+    let available = src.fill_buf().map_err(ParserErr::Io)?;
+    let bytes_to_copy = available.len().min(content_length);
 
-    if remaining > 0 {
-        src.read_exact(&mut body[from_buffer..])
+    body[..bytes_to_copy].copy_from_slice(&available[..bytes_to_copy]);
+    src.consume(bytes_to_copy);
+
+    if bytes_to_copy < content_length {
+        src.read_exact(&mut body[bytes_to_copy..])
             .map_err(ParserErr::Io)?;
     }
-
-    src.consume(body.len());
 
     Ok(Some(body))
 }
