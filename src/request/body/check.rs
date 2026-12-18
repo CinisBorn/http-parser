@@ -40,9 +40,11 @@ mod framing {
 
         headers.insert_header(("content-length", "12"));
 
-        match body_framing_method(Some(headers).as_ref()).unwrap() {
-            BodyProcessMethod::ContentLength => {}
-            _ => panic!(),
+        let framing = body_framing_method(Some(headers).as_ref()).unwrap();
+        let framing = matches!(framing, BodyProcessMethod::ContentLength);
+
+        if !framing {
+            panic!()
         }
     }
 
