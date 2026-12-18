@@ -14,67 +14,77 @@ pub(crate) fn parse_req_line<T>(
 where
     T: Read,
 {
-    let mut size: usize = 0;
+    let mut size = 0;
 
-    loop {
+    let line = loop {
         let buf = src.fill_buf().map_err(ParserErr::Io)?;
 
         if buf.is_empty() {
-            return Err(ParserErr::InvalidInput("Connection Closed".to_owned()));
+            return Err(ParserErr::InvalidInput("Connection Closed".into()));
         }
 
         if let Some(pos) = find_line(buf) {
-            let line = buf[..pos].to_owned();
-            let length = line.len() + 2;
+            let length = pos + 2;
 
-            src.consume(length);
             size += length;
 
             if size > config.req_line_max_size {
                 return Err(ParserErr::TooLong(414));
             }
 
-            let mut items = line.split(|byte| *byte == b' ');
+            let line = buf[..pos].to_vec();
+            src.consume(length);
 
-            let met = items
-                .next()
-                .ok_or(ParserErr::InvalidInput("Method not found".into()))?;
-            let tar = items
-                .next()
-                .ok_or(ParserErr::InvalidInput("Target not Found".into()))?;
-            let ver = items
-                .next()
-                .ok_or(ParserErr::InvalidInput("Version not Found".into()))?;
-
-            if items.next().is_some() {
-                return Err(ParserErr::TooManyItems(400));
-            }
-
-            let method =
-                std::str::from_utf8(met).map_err(|err| ParserErr::InvalidInput(err.to_string()))?;
-
-            let target =
-                std::str::from_utf8(tar).map_err(|err| ParserErr::InvalidInput(err.to_string()))?;
-
-            let version =
-                std::str::from_utf8(ver).map_err(|err| ParserErr::InvalidInput(err.to_string()))?;
-
-            let met = Method::to_method(method).ok_or_else(|| {
-                let message = format!("Unknown method: {}", method.to_owned());
-                ParserErr::InvalidInput(message)
-            })?;
-
-            let ver = HttpVersion::from(version);
-
-            if let HttpVersion::Unsupported(v) = ver {
-                return Err(ParserErr::UnsupportedHttpVersion(v.clone()));
-            }
-
-            let req_start_line = RequestLine::build(ver, met, target);
-
-            break Ok(req_start_line);
+            break line;
         }
+
+        let length = buf.len();
+        size += length;
+
+        if size > config.req_line_max_size {
+            return Err(ParserErr::TooLong(414));
+        }
+
+        src.consume(length);
+    };
+
+    let mut items = line.split(|byte| *byte == b' ');
+
+    let method = items
+        .next()
+        .ok_or(ParserErr::InvalidInput("Method not found".into()))?;
+
+    let target = items
+        .next()
+        .ok_or(ParserErr::InvalidInput("Target not found".into()))?;
+
+    let version = items
+        .next()
+        .ok_or(ParserErr::InvalidInput("Version not found".into()))?;
+
+    if items.next().is_some() {
+        return Err(ParserErr::TooManyItems(400));
     }
+
+    let method =
+        std::str::from_utf8(method).map_err(|err| ParserErr::InvalidInput(err.to_string()))?;
+
+    let target =
+        std::str::from_utf8(target).map_err(|err| ParserErr::InvalidInput(err.to_string()))?;
+
+    let version =
+        std::str::from_utf8(version).map_err(|err| ParserErr::InvalidInput(err.to_string()))?;
+
+    let method = Method::to_method(method)
+        .ok_or_else(|| ParserErr::InvalidInput(format!("Unknown method: {method}")))?;
+
+    let version = HttpVersion::from(version);
+
+    if let HttpVersion::Unsupported(v) = &version {
+        return Err(ParserErr::UnsupportedHttpVersion(v.clone()));
+    }
+
+    Ok(RequestLine::build(version, method, target))
 }
 
 use std::io::Cursor;
