@@ -92,90 +92,66 @@ where
     }
 }
 
-use std::io::Cursor;
-
-#[allow(dead_code)] // clippy issues 
-fn mock_reader(inner: &[u8]) -> BufReader<Cursor<Vec<u8>>> {
-    let mut src = Cursor::new(inner.to_vec());
-    src.set_position(0);
-
-    BufReader::new(src)
-}
-
 #[cfg(test)]
 mod test {
     use super::*;
-
-    #[test]
-    fn parse_request_line() {
-        let mut src = mock_reader(b"GET / HTTP/1.1\r\n\r\n");
-        let config = ParserConfig::new();
-        parse_req_line(&mut src, &config).unwrap();
+    use std::io::Cursor;
+    
+    fn mock_reader(inner: &[u8]) -> BufReader<Cursor<Vec<u8>>> {
+        BufReader::new(Cursor::new(inner.to_vec()))
     }
 
     #[test]
     fn parsed_content_is_correct() {
         let mut src = mock_reader(b"GET / HTTP/1.1\r\n\r\n");
         let config = ParserConfig::new();
+
         let res = parse_req_line(&mut src, &config).unwrap();
 
-        match res.method() {
-            Method::GET => {}
-            _ => panic!(),
-        }
-
-        match res.version() {
-            HttpVersion::V1 => {}
-            _ => panic!(),
-        }
-
+        assert_eq!(res.method(), Method::GET);
         assert_eq!(res.target(), "/");
+        assert!(matches!(res.version(), HttpVersion::V1));
     }
 
     #[test]
-    fn unsupported_http_version_fail() -> Result<(), ()> {
+    fn unsupported_http_version_fail() {
         let mut src = mock_reader(b"GET / HTTP/2.0\r\n\r\n");
         let config = ParserConfig::new();
-        let res = parse_req_line(&mut src, &config).err().unwrap();
 
-        match res {
-            ParserErr::UnsupportedHttpVersion(_) => Ok(()),
-            _ => Err(()),
-        }
+        let err = parse_req_line(&mut src, &config).unwrap_err();
+
+        assert!(matches!(err, ParserErr::UnsupportedHttpVersion(_)));
     }
 
     #[test]
-    fn invalid_input_fail() -> Result<(), ()> {
+    fn invalid_input_fail() {
         let mut src = mock_reader(b"GET HTTP/2.0\r\n\r\n");
         let config = ParserConfig::new();
-        let res = parse_req_line(&mut src, &config).err().unwrap();
 
-        match res {
-            ParserErr::InvalidInput(_) => Ok(()),
-            _ => Err(()),
-        }
+        let err = parse_req_line(&mut src, &config).unwrap_err();
+
+        assert!(matches!(err, ParserErr::InvalidInput(_)));
     }
 
     #[test]
-    fn too_many_items_fail() -> Result<(), ()> {
+    fn too_many_items_fail() {
         let mut src = mock_reader(b"GET / HTTP/2.0 abc\r\n\r\n");
         let config = ParserConfig::new();
-        let res = parse_req_line(&mut src, &config).err().unwrap();
 
-        match res {
-            ParserErr::TooManyItems(_) => Ok(()),
-            _ => Err(()),
-        }
+        let err = parse_req_line(&mut src, &config).unwrap_err();
+
+        assert!(matches!(err, ParserErr::TooManyItems(_)));
     }
 
     #[test]
-    #[should_panic]
     fn fail_if_max_size_is_exceeded() {
         let mut reader = mock_reader(b"GET /test HTTP/1.1\r\n\r\n");
         let mut config = ParserConfig::new();
 
         config.req_line_max_size = 1;
 
-        let _ = parse_req_line(&mut reader, &config).unwrap();
+        let err = parse_req_line(&mut reader, &config).unwrap_err();
+
+        assert!(matches!(err, ParserErr::TooLong(_)));
     }
 }
