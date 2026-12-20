@@ -60,6 +60,14 @@ fn parse_header_line(line: &[u8], headers: &mut Header) -> Result<(), ParserErr>
         return Err(ParserErr::InvalidInput("No Colon Found".to_owned()));
     };
 
+    let field = &line[..colon_position];
+
+    if field.iter().any(|b| matches!(b, b' ' | b'\t')) {
+        return Err(ParserErr::InvalidInput(
+            "Whitespace in header field name".to_owned(),
+        ));
+    }
+
     let field = std::str::from_utf8(&line[..colon_position])
         .map_err(|err| ParserErr::InvalidInput(err.to_string()))?;
 
@@ -169,5 +177,11 @@ mod headers_parsing {
         );
 
         parse_headers(&mut src, &ParserConfig::new()).unwrap();
+    }
+
+    #[test]
+    fn invalid_header_field_fails() {
+        let mut src = mock_reader(b"Host    :ze lanches\r\n\r\n");
+        assert!(parse_headers(&mut src, &ParserConfig::new()).is_err());
     }
 }
