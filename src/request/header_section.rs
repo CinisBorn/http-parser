@@ -25,45 +25,51 @@ where
             return Err(ParserErr::InvalidInput("Connection closed".to_owned()));
         }
 
+        let Some(pos) = find_line(buf) else {
+            continue;
+        };
+
+        let line = buf[..pos].to_vec();
+        let length = line.len() + 2;
+
+        size += length;
+        src.consume(length);
+
         if size > config.max_header_size {
             return Err(ParserErr::TooLong(431));
+        }
+
+        if line.is_empty() {
+            return Ok(if headers.is_empty() {
+                None
+            } else {
+                Some(headers)
+            });
         }
 
         if headers.len() >= config.max_num_header {
             return Err(ParserErr::TooManyItems(431));
         }
 
-        if let Some(pos) = find_line(buf) {
-            let line = &buf[..pos].to_owned();
-            let length = line.len() + 2;
-
-            size += length;
-            src.consume(length);
-
-            if line.is_empty() {
-                if headers.is_empty() {
-                    break Ok(None);
-                } else {
-                    break Ok(Some(headers));
-                }
-            }
-
-            let Some(colon_position) = line.iter().position(|byte| *byte == b':') else {
-                return Err(ParserErr::InvalidInput(String::from("No Colon Found")));
-            };
-
-            let field = &line[..colon_position];
-            let value = &line[colon_position + 2..];
-
-            let field = std::str::from_utf8(field)
-                .map_err(|err| ParserErr::InvalidInput(err.to_string()))?;
-
-            let value = std::str::from_utf8(value)
-                .map_err(|err| ParserErr::InvalidInput(err.to_string()))?;
-
-            headers.insert_header((field, value));
-        }
+        parse_header_line(&line, &mut headers)?;
     }
+}
+
+fn parse_header_line(line: &[u8], headers: &mut Header) -> Result<(), ParserErr> {
+    let Some(colon_position) = line.iter().position(|byte| *byte == b':') else {
+        return Err(ParserErr::InvalidInput("No Colon Found".to_owned()));
+    };
+
+    let field = std::str::from_utf8(&line[..colon_position])
+        .map_err(|err| ParserErr::InvalidInput(err.to_string()))?;
+
+    let value = std::str::from_utf8(&line[colon_position + 1..])
+        .map_err(|err| ParserErr::InvalidInput(err.to_string()))?
+        .trim_start();
+
+    headers.insert_header((field, value));
+
+    Ok(())
 }
 
 use std::io::Cursor;

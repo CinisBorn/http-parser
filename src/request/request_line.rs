@@ -96,7 +96,7 @@ where
 mod test {
     use super::*;
     use std::io::Cursor;
-    
+
     fn mock_reader(inner: &[u8]) -> BufReader<Cursor<Vec<u8>>> {
         BufReader::new(Cursor::new(inner.to_vec()))
     }
