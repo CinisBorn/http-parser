@@ -73,7 +73,7 @@ fn parse_header_line(line: &[u8], headers: &mut Header) -> Result<(), ParserErr>
 
     let value = std::str::from_utf8(&line[colon_position + 1..])
         .map_err(|err| ParserErr::InvalidInput(err.to_string()))?
-        .trim_start();
+        .trim();
 
     headers.insert_header((field, value));
 
