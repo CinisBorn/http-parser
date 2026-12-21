@@ -74,11 +74,7 @@ pub fn decode_chunked_body<T: Read>(
     headers: Option<&Header>,
     config: &ParserConfig,
 ) -> Result<Option<Vec<u8>>, ParserErr> {
-    let Some(headers) = headers else {
-        return Ok(None);
-    };
-
-    let Some(coding) = headers.get("transfer-encoding") else {
+    let Some(coding) = headers.and_then(|header| header.get("transfer-encoding")) else {
         return Ok(None);
     };
 
@@ -87,8 +83,8 @@ pub fn decode_chunked_body<T: Read>(
     }
 
     let mut line = Vec::new();
-    let mut chunks = vec![];
-    let mut length: usize = 0;
+    let mut chunks = Vec::new();
+    let mut length = 0;
 
     loop {
         let available_content = src.fill_buf().map_err(ParserErr::Io)?;
