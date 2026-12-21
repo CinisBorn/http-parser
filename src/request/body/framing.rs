@@ -33,7 +33,6 @@ pub(crate) fn body_framing_method(
 #[cfg(test)]
 mod test {
     use super::*;
-    use core::panic;
 
     #[test]
     fn return_correct_framing_method() {
@@ -42,31 +41,23 @@ mod test {
         headers.insert_header(("content-length", "12"));
 
         let framing = body_framing_method(Some(headers).as_ref()).unwrap();
-        let framing = matches!(framing, BodyProcessMethod::ContentLength);
-
-        if !framing {
-            panic!()
-        }
+        assert!(matches!(framing, BodyProcessMethod::ContentLength));
     }
 
     #[test]
-    #[should_panic]
     fn conflicting_framing_headers_return_error() {
         let mut headers = Header::new();
 
         headers.insert_header(("Content-Length", "12"));
         headers.insert_header(("Transfer-Encoding", "chunked"));
 
-        body_framing_method(Some(headers).as_ref()).unwrap();
+        assert!(body_framing_method(Some(headers).as_ref()).is_err());
     }
 
     #[test]
     fn framing_header_not_exists() {
         let res = body_framing_method(None).unwrap();
-        let res = matches!(res, BodyProcessMethod::None);
 
-        if !res {
-            panic!()
-        }
+        assert!(matches!(res, BodyProcessMethod::None));
     }
 }
