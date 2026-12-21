@@ -86,23 +86,25 @@ pub fn decode_chunked_body<T: Read>(
         return Err(ParserErr::InvalidTransferEncoding(coding.to_owned()));
     }
 
+    let mut line = Vec::new();
     let mut chunks = vec![];
     let mut length: usize = 0;
 
     loop {
         let available_content = src.fill_buf().map_err(ParserErr::Io)?;
 
-        let chunk_size = if let Some(pos) = find_line(available_content) {
-            let content = &available_content[..pos].to_owned();
-            src.consume(content.len() + 2);
+        let Some(pos) = find_line(available_content) else {
+            line.extend_from_slice(available_content);
+            src.consume(line.len());
 
-            let size =
-                std::str::from_utf8(content).map_err(|e| ParserErr::InvalidInput(e.to_string()))?;
-
-            usize::from_str_radix(size, 16).unwrap()
-        } else {
             continue;
         };
+
+        let content = &available_content[..pos].to_owned();
+        src.consume(content.len() + 2);
+
+        let size = str::from_utf8(content).map_err(|e| ParserErr::InvalidInput(e.to_string()))?;
+        let chunk_size = usize::from_str_radix(size, 16).unwrap();
 
         if chunk_size == 0 {
             return Ok(Some(chunks));
