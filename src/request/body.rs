@@ -100,6 +100,16 @@ pub fn decode_chunked_body<T: Read>(
         src.consume(content.len() + 2);
 
         let size = str::from_utf8(content).map_err(|e| ParserErr::InvalidInput(e.to_string()))?;
+        let size = size.split(';').next().unwrap_or_default();
+
+        if size.is_empty() {
+            return Err(ParserErr::InvalidInput("Missing chunk size".into()));
+        }
+
+        if size.is_empty() {
+            return Err(ParserErr::InvalidInput("Missing chunk size".to_owned()));
+        }
+
         let chunk_size = usize::from_str_radix(size, 16).unwrap();
 
         if chunk_size == 0 {
