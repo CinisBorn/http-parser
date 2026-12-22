@@ -109,6 +109,7 @@ pub fn decode_body_by_transfer_encoding<T: Read>(
         let chunk_size = usize::from_str_radix(size, 16).unwrap();
 
         if chunk_size == 0 {
+            consume_trailer_section(src)?;
             return Ok(Some(chunks));
         };
 
@@ -125,6 +126,32 @@ pub fn decode_body_by_transfer_encoding<T: Read>(
 
         chunks.append(&mut chunk);
         src.consume(2);
+    }
+}
+
+fn consume_trailer_section<T: Read>(src: &mut BufReader<T>) -> Result<(), ParserErr> {
+    let mut line = Vec::new();
+
+    loop {
+        line.clear();
+
+        let bytes_read = src.read_until(b'\n', &mut line).map_err(ParserErr::Io)?;
+
+        if bytes_read == 0 {
+            return Err(ParserErr::InvalidInput(
+                "Unexpected EOF in trailer section".into(),
+            ));
+        }
+
+        if !line.ends_with(b"\r\n") {
+            return Err(ParserErr::InvalidInput(
+                "Invalid trailer line termination".into(),
+            ));
+        }
+
+        if line == b"\r\n" {
+            return Ok(());
+        }
     }
 }
 
@@ -168,6 +195,21 @@ mod parse_chunked_body {
         headers.insert_header(("transfer-encoding", "chunked"));
 
         decode_body_by_transfer_encoding(&mut src, Some(&headers), &config).unwrap();
+    }
+
+    #[test]
+    fn ignore_trailer_section() {
+        let body = b"4\r\n\
+            Wiki\r\n5\r\npedia\r\n0\r\nX-Checksum: abc123\
+            \r\nContent-Type: text/plain\
+            \r\n\r\n";
+        let mut src = mock_stream(body);
+        let mut header = Header::new();
+
+        header.insert_header(("Transfer-Encoding", "chunked"));
+        assert!(
+            decode_body_by_transfer_encoding(&mut src, Some(&header), &ParserConfig::new()).is_ok()
+        );
     }
 }
 
