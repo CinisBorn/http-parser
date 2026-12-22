@@ -10,7 +10,7 @@ use std::io::{BufReader, Read, Write};
 
 use crate::config::ParserConfig;
 use crate::error::ParserErr;
-use crate::request::body::decode_chunked_body;
+use crate::request::body::decode_body_by_transfer_encoding;
 
 use body::decode_body_by_content_length;
 use body::framing;
@@ -50,7 +50,7 @@ impl Parser {
                 decode_body_by_content_length(src, headers, config)?
             }
             framing::BodyProcessMethod::TransferCoding => {
-                decode_chunked_body(src, headers, config)?
+                decode_body_by_transfer_encoding(src, headers, config)?
             }
             framing::BodyProcessMethod::None => None,
         };

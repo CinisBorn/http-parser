@@ -69,7 +69,7 @@ where
 /// includes  additional characters such as trailing whitespaces an error is returned.
 ///
 ///  Returns an *I/O* error if a [`Read`] error is triggered.
-pub fn decode_chunked_body<T: Read>(
+pub fn decode_body_by_transfer_encoding<T: Read>(
     src: &mut BufReader<T>,
     headers: Option<&Header>,
     config: &ParserConfig,
@@ -149,7 +149,9 @@ mod parse_chunked_body {
 
         let mut stream = mock_stream(input);
 
-        let res = decode_chunked_body(&mut stream, Some(&headers), &ParserConfig::new()).unwrap();
+        let res =
+            decode_body_by_transfer_encoding(&mut stream, Some(&headers), &ParserConfig::new())
+                .unwrap();
 
         res.unwrap();
     }
@@ -165,7 +167,7 @@ mod parse_chunked_body {
 
         headers.insert_header(("transfer-encoding", "chunked"));
 
-        decode_chunked_body(&mut src, Some(&headers), &config).unwrap();
+        decode_body_by_transfer_encoding(&mut src, Some(&headers), &config).unwrap();
     }
 }
 
