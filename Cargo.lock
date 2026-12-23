@@ -4,9 +4,9 @@ version = 4
 
 [[package]]
 name = "cinis-http-core"
-version = "0.5.0"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cc796a757369591a6339f847646845ad9a8045013003f48d409e92178a9b5528"
+checksum = "2c8565a0ac0941693cc3e1ff6c937b3286b346b40ae2fc5b6e25f2f765f71601"
 
 [[package]]
 name = "cinis-http-parser"

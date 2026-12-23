@@ -77,7 +77,7 @@ mod serialization {
         let mut headers = Header::new();
         let config = &SerializationConfing {
             method: Method::GET,
-            status: StatusCode::MethodNotAllowed.code(),
+            status: StatusCode::MethodNotAllowed.code().to_string(),
         };
 
         content_length(10, &mut headers, config);
@@ -90,7 +90,7 @@ mod serialization {
         let mut headers = Header::new();
         let config = &SerializationConfing {
             method: Method::HEAD,
-            status: StatusCode::NoContent.code(),
+            status: StatusCode::NoContent.code().to_string(),
         };
 
         content_length(0, &mut headers, config);

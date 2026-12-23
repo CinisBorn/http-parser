@@ -32,13 +32,14 @@ impl Serializer {
     pub fn serialize(&mut self) -> Vec<u8> {
         let config = SerializationConfing {
             method: self.method,
-            status: self.response.status().code(),
+            status: self.response.status().code().to_string(),
         };
 
         let mut headers = Header::new();
 
         let status_line = status::serialize("HTTP/1.1", &config.status);
-        let (len, data) = body::MessageBody::serialize(self.response.body().cloned(), &config);
+        let body = self.response.body().map(|b| b.to_vec());
+        let (len, data) = body::MessageBody::serialize(body, &config);
 
         // initializes some headers if needed.
         content_length(len, &mut headers, &config);
@@ -57,7 +58,7 @@ impl Serializer {
     /// Serializes an HTTP response with a status code `503` (Service Unavailable).
     pub fn service_unavailable(&self) -> Vec<u8> {
         let mut response = Vec::new();
-        let status_line = status::serialize("HTTP/1.1", &self.response.status().code());
+        let status_line = status::serialize("HTTP/1.1", &self.response.status().code().to_string());
 
         response.extend_from_slice(&status_line);
         response.extend_from_slice(b"\r\n");
@@ -74,33 +75,26 @@ impl Serializer {
 
     /// Parses [`String`] status code into [`u16`].
     pub fn to_status(&mut self) -> u16 {
-        self.response
-            .status()
-            .code()
-            .parse::<u16>()
-            .expect("parse status code")
+        self.response.status().code()
     }
 }
 
 #[cfg(test)]
 mod serialization {
     use super::*;
-    use std::collections::HashMap;
 
     #[test]
     fn serialize_successfully() {
         let mut res = Response::default();
+        let header = res.headers_mut();
 
-        res.set_headers(HashMap::from_iter(vec![(
-            "Connection".to_string(),
-            "close".to_string(),
-        )]));
+        header.insert_header(("Connection", "close"));
 
         let mut content = Serializer::new(res, Method::GET);
         let content = content.serialize();
         let content = String::from_utf8(content).unwrap();
 
         assert!(content.starts_with("HTTP/1.1 200"));
-        assert!(content.contains("Connection: close"));
+        assert!(content.contains("connection: close"));
     }
 }

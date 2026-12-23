@@ -62,7 +62,7 @@ mod serialization {
         let content = b"lorem ipsom dolor".to_vec();
         let config = SerializationConfing {
             method: Method::GET,
-            status: StatusCode::Ok.code(),
+            status: StatusCode::Ok.code().to_string(),
         };
 
         let res = MessageBody::serialize(Some(content), &config);

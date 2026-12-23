@@ -26,7 +26,7 @@ mod serialization {
 
     #[test]
     fn content_match() {
-        let res = serialize("HTTP/1.1", &StatusCode::Ok.code());
+        let res = serialize("HTTP/1.1", &StatusCode::Ok.code().to_string());
         let res = str::from_utf8(res.as_slice()).unwrap();
 
         assert_eq!("HTTP/1.1 200\r\n", res);
