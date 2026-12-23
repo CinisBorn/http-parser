@@ -6,13 +6,11 @@ use headers::serialize_headers;
 use cinis_http_core::Method;
 use cinis_http_core::response::Response;
 
-mod body;
 mod headers;
 mod status;
 
 /// Contains shared information across serialization processes.
 pub(crate) struct SerializationConfing {
-    method: Method,
     status: String,
 }
 
@@ -29,19 +27,20 @@ impl Serializer {
     /// Serializes an HTTP [`Response`].
     pub fn serialize(&mut self) -> Vec<u8> {
         let config = SerializationConfing {
-            method: self.method,
             status: self.response.status().code().to_string(),
         };
 
         let mut headers = Header::new();
 
         let status_line = status::serialize("HTTP/1.1", &config.status);
-        let body = self.response.body().map(|b| b.to_vec());
-        let (len, data) = body::MessageBody::serialize(body, &config);
+        let mut body = Vec::from(b"\r\n");
 
-        // initializes some headers if needed.
+        if self.response.allows_body(&self.method) {
+            body.extend_from_slice(&message_body(self.response.body()));
+        }
+
         if self.response.allows_content_length() {
-            headers.insert_header(("content-length", &len.to_string()));
+            headers.insert_header(("content-length", &body.len().to_string()));
         }
 
         let response_headers = self.response.headers();
@@ -50,7 +49,7 @@ impl Serializer {
 
         response.extend_from_slice(&status_line);
         response.extend_from_slice(&headers);
-        response.extend_from_slice(&data);
+        response.extend_from_slice(&body);
 
         response
     }
@@ -77,6 +76,16 @@ impl Serializer {
     pub fn to_status(&mut self) -> u16 {
         self.response.status().code()
     }
+}
+
+fn message_body(body: Option<&[u8]>) -> Vec<u8> {
+    let mut result = Vec::new();
+
+    if let Some(body) = body {
+        result.extend_from_slice(body);
+    }
+
+    result
 }
 
 #[cfg(test)]
