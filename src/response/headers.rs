@@ -7,8 +7,6 @@
 
 use cinis_http_core::headers::Header;
 
-use crate::response::SerializationConfing;
-
 pub(crate) fn serialize_headers(headers: &Header, response_headers: &Header) -> Vec<u8> {
     let mut response = Vec::new();
 
@@ -29,72 +27,4 @@ pub(crate) fn serialize_headers(headers: &Header, response_headers: &Header) -> 
     }
 
     response
-}
-
-/// Inserts and initializates the `Content-Length` header. If the response
-/// doesn't have a message body, a `Content-Length` with value of `0` is
-/// inserted.
-///
-/// Note that some methods and status code doesn't allow the presence
-/// of `Content-Length`. In theses cases, `Content-Length` isn't inserted.
-pub(crate) fn content_length(length: usize, headers: &mut Header, config: &SerializationConfing) {
-    let should_insert = !matches!(config.status.as_str(), "204");
-
-    if should_insert {
-        headers.insert_header(("content-length", &length.to_string()));
-    }
-}
-
-#[cfg(test)]
-mod serialization {
-    use super::*;
-    use cinis_http_core::Method;
-    use cinis_http_core::response::StatusCode;
-
-    #[test]
-    fn insert_correctly() {
-        let mut hashmap = Header::new();
-
-        hashmap.insert_header_values(("test", vec!["it", "works", "fine"]));
-
-        let mut value = hashmap.get("test").unwrap().split(",");
-
-        assert_eq!(value.next().unwrap(), "it");
-        assert_eq!(value.next().unwrap(), "works");
-        assert_eq!(value.next().unwrap(), "fine");
-    }
-
-    #[test]
-    fn insert_header_successfully() {
-        let mut headers = Header::new();
-        headers.insert_header(("content-length", "10"));
-
-        assert_eq!(headers.get("content-length").unwrap(), "10");
-    }
-
-    #[test]
-    fn headers_match() {
-        let mut headers = Header::new();
-        let config = &SerializationConfing {
-            method: Method::GET,
-            status: StatusCode::MethodNotAllowed.code().to_string(),
-        };
-
-        content_length(10, &mut headers, config);
-
-        assert!(headers.check_key("content-length"));
-    }
-
-    #[test]
-    fn header_are_not_inserted() {
-        let mut headers = Header::new();
-        let config = &SerializationConfing {
-            method: Method::HEAD,
-            status: StatusCode::NoContent.code().to_string(),
-        };
-
-        content_length(0, &mut headers, config);
-
-        assert!(!headers.check_key("Content-Length"));
-    }
 }
