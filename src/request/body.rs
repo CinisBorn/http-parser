@@ -24,13 +24,13 @@ pub(crate) mod framing;
 
 pub(crate) fn decode_body_by_content_length<T>(
     src: &mut BufReader<T>,
-    headers: Option<&Header>,
+    headers: &Header,
     config: &ParserConfig,
 ) -> Result<Option<Vec<u8>>, ParserErr>
 where
     T: Read,
 {
-    let Some(content_length) = headers.and_then(|headers| headers.get("content-length")) else {
+    let Some(content_length) = headers.get("content-length") else {
         return Ok(None);
     };
 
@@ -71,10 +71,10 @@ where
 ///  Returns an *I/O* error if a [`Read`] error is triggered.
 pub fn decode_body_by_transfer_encoding<T: Read>(
     src: &mut BufReader<T>,
-    headers: Option<&Header>,
+    headers: &Header,
     config: &ParserConfig,
 ) -> Result<Option<Vec<u8>>, ParserErr> {
-    let Some(coding) = headers.and_then(|header| header.get("transfer-encoding")) else {
+    let Some(coding) = headers.get("transfer-encoding") else {
         return Ok(None);
     };
 
@@ -177,8 +177,7 @@ mod parse_chunked_body {
         let mut stream = mock_stream(input);
 
         let res =
-            decode_body_by_transfer_encoding(&mut stream, Some(&headers), &ParserConfig::new())
-                .unwrap();
+            decode_body_by_transfer_encoding(&mut stream, &headers, &ParserConfig::new()).unwrap();
 
         res.unwrap();
     }
@@ -194,7 +193,7 @@ mod parse_chunked_body {
 
         headers.insert_header(("transfer-encoding", "chunked"));
 
-        decode_body_by_transfer_encoding(&mut src, Some(&headers), &config).unwrap();
+        decode_body_by_transfer_encoding(&mut src, &headers, &config).unwrap();
     }
 
     #[test]
@@ -207,9 +206,7 @@ mod parse_chunked_body {
         let mut header = Header::new();
 
         header.insert_header(("Transfer-Encoding", "chunked"));
-        assert!(
-            decode_body_by_transfer_encoding(&mut src, Some(&header), &ParserConfig::new()).is_ok()
-        );
+        assert!(decode_body_by_transfer_encoding(&mut src, &header, &ParserConfig::new()).is_ok());
     }
 }
 
@@ -235,6 +232,6 @@ mod body_parsing {
         config.max_body_size = 5;
         headers.insert_header(("Content-length", "17"));
 
-        decode_body_by_content_length(&mut src, Some(&headers), &config).unwrap();
+        decode_body_by_content_length(&mut src, &headers, &config).unwrap();
     }
 }

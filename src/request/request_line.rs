@@ -46,13 +46,13 @@ where
     let method = Method::to_method(method)
         .ok_or_else(|| ParserErr::InvalidInput(format!("Unknown method: {method}")))?;
 
-    let version = HttpVersion::from(version);
+    let version = HttpVersion::from_http_version(version);
 
     if let HttpVersion::Unsupported(v) = &version {
         return Err(ParserErr::UnsupportedHttpVersion(v.clone()));
     }
 
-    Ok(RequestLine::build(version, method, target))
+    Ok(RequestLine::new(version, method, target))
 }
 
 fn read_req_line<T>(src: &mut BufReader<T>, max_size: usize) -> Result<Vec<u8>, ParserErr>
@@ -110,7 +110,7 @@ mod test {
 
         assert_eq!(res.method(), Method::GET);
         assert_eq!(res.target(), "/");
-        assert!(matches!(res.version(), HttpVersion::V1));
+        assert!(matches!(res.version(), HttpVersion::V1_1));
     }
 
     #[test]

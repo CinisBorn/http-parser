@@ -34,15 +34,19 @@ impl Parser {
 
         let start_line = parse_req_line(&mut src, config)?;
         let headers = parse_headers(&mut src, config)?;
-        let body = Self::request_body(&mut src, config, headers.as_ref())?;
+        let body = Self::request_body(&mut src, config, &headers)?;
 
-        Ok(Request::build(start_line, headers, body))
+        Ok(Request::build(
+            start_line,
+            headers,
+            body.unwrap_or_default(),
+        ))
     }
 
     fn request_body<BT: Read>(
         src: &mut BufReader<BT>,
         config: &ParserConfig,
-        headers: Option<&Header>,
+        headers: &Header,
     ) -> Result<Option<Vec<u8>>, ParserErr> {
         let body_method = framing::body_framing_method(headers)?;
         let body = match body_method {
@@ -86,7 +90,7 @@ mod parsing {
         let parser = Parser::request(&mut source, &ParserConfig::new());
 
         let request = parser.unwrap();
-        let request = request.body().unwrap().to_vec();
+        let request = request.body().to_vec();
         let request = String::from_utf8(request).unwrap();
 
         assert_eq!(request, "Hello");

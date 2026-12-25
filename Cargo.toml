@@ -9,7 +9,7 @@ readme = "README.md"
 repository = "https://github.com/CinisBorn/http-parser"
 
 [dependencies]
-cinis-http-core = "0.6.0"
+cinis-http-core = "0.7.1"
 
 
 [features]

@@ -78,12 +78,9 @@ impl Serializer {
     }
 }
 
-fn message_body(body: Option<&[u8]>) -> Vec<u8> {
+fn message_body(body: &[u8]) -> Vec<u8> {
     let mut result = Vec::new();
-
-    if let Some(body) = body {
-        result.extend_from_slice(body);
-    }
+    result.extend_from_slice(body);
 
     result
 }

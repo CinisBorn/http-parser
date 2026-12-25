@@ -12,10 +12,8 @@ pub(crate) enum BodyProcessMethod {
 
 /// Checks and get the framing mechanism request
 /// by the client.
-pub(crate) fn body_framing_method(
-    headers: Option<&Header>,
-) -> Result<BodyProcessMethod, ParserErr> {
-    let Some(headers) = headers else {
+pub(crate) fn body_framing_method(headers: &Header) -> Result<BodyProcessMethod, ParserErr> {
+    if headers.is_empty() {
         return Ok(BodyProcessMethod::None);
     };
 
@@ -40,7 +38,7 @@ mod test {
 
         headers.insert_header(("content-length", "12"));
 
-        let framing = body_framing_method(Some(headers).as_ref()).unwrap();
+        let framing = body_framing_method(&headers).unwrap();
         assert!(matches!(framing, BodyProcessMethod::ContentLength));
     }
 
@@ -51,12 +49,12 @@ mod test {
         headers.insert_header(("Content-Length", "12"));
         headers.insert_header(("Transfer-Encoding", "chunked"));
 
-        assert!(body_framing_method(Some(headers).as_ref()).is_err());
+        assert!(body_framing_method(&headers).is_err());
     }
 
     #[test]
     fn framing_header_not_exists() {
-        let res = body_framing_method(None).unwrap();
+        let res = body_framing_method(&Header::new()).unwrap();
 
         assert!(matches!(res, BodyProcessMethod::None));
     }

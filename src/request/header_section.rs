@@ -11,7 +11,7 @@ use crate::helpers::find_line;
 pub(crate) fn parse_headers<T>(
     src: &mut BufReader<T>,
     config: &ParserConfig,
-) -> Result<Option<Header>, ParserErr>
+) -> Result<Header, ParserErr>
 where
     T: Read + Write,
 {
@@ -40,11 +40,7 @@ where
         }
 
         if line.is_empty() {
-            return Ok(if headers.is_empty() {
-                None
-            } else {
-                Some(headers)
-            });
+            return Ok(headers);
         }
 
         if headers.len() >= config.max_num_header {
@@ -111,23 +107,15 @@ mod headers_parsing {
             \r\n",
         );
 
-        let res = parse_headers(&mut src, &ParserConfig::new())
-            .unwrap()
-            .unwrap();
+        let res = parse_headers(&mut src, &ParserConfig::new()).unwrap();
 
         assert_eq!(res.get("host").unwrap(), "127.0.0.1");
     }
 
     #[test]
-    fn request_without_headers_pass() -> Result<(), ()> {
+    fn request_without_headers_pass() {
         let mut src = mock_reader(b"\r\n");
-
-        let res = parse_headers(&mut src, &ParserConfig::new()).unwrap();
-
-        match res {
-            Some(_) => Err(()),
-            None => Ok(()),
-        }
+        assert!(!parse_headers(&mut src, &ParserConfig::new()).is_err())
     }
 
     #[test]
