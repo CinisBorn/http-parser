@@ -9,11 +9,6 @@ use cinis_http_core::response::Response;
 mod headers;
 mod status;
 
-/// Contains shared information across serialization processes.
-pub(crate) struct SerializationConfing {
-    status: String,
-}
-
 pub struct Serializer {
     method: Method,
     response: Response,
@@ -26,13 +21,9 @@ impl Serializer {
 
     /// Serializes an HTTP [`Response`].
     pub fn serialize(&mut self) -> Vec<u8> {
-        let config = SerializationConfing {
-            status: self.response.status().code().to_string(),
-        };
-
         let mut headers = Header::new();
 
-        let status_line = status::serialize("HTTP/1.1", &config.status);
+        let status_line = status::serialize("HTTP/1.1", self.response.status().code());
         let mut body = Vec::from(b"\r\n");
 
         if self.response.allows_body(&self.method) {
@@ -57,7 +48,7 @@ impl Serializer {
     /// Serializes an HTTP response with a status code `503` (Service Unavailable).
     pub fn service_unavailable(&self) -> Vec<u8> {
         let mut response = Vec::new();
-        let status_line = status::serialize("HTTP/1.1", &self.response.status().code().to_string());
+        let status_line = status::serialize("HTTP/1.1", self.response.status().code());
 
         response.extend_from_slice(&status_line);
         response.extend_from_slice(b"\r\n");
