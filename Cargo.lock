@@ -10,7 +10,7 @@ checksum = "f036cf86e157576704cdb200b35cf68f40bf16eb1e36d4d9aaa5f8a1de3e1642"
 
 [[package]]
 name = "cinis-http-parser"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cinis-http-core",
 ]
