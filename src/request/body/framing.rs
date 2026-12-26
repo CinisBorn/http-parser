@@ -4,7 +4,7 @@ use cinis_http_core::headers::Header;
 
 use crate::error::ParserErr;
 
-pub(crate) enum BodyProcessMethod {
+pub(crate) enum BodyFraming {
     TransferCoding,
     ContentLength,
     None,
@@ -12,9 +12,9 @@ pub(crate) enum BodyProcessMethod {
 
 /// Checks and get the framing mechanism request
 /// by the client.
-pub(crate) fn body_framing_method(headers: &Header) -> Result<BodyProcessMethod, ParserErr> {
+pub(crate) fn body_framing_method(headers: &Header) -> Result<BodyFraming, ParserErr> {
     if headers.is_empty() {
-        return Ok(BodyProcessMethod::None);
+        return Ok(BodyFraming::None);
     };
 
     let is_transfer = headers.check_key("transfer-encoding");
@@ -22,9 +22,9 @@ pub(crate) fn body_framing_method(headers: &Header) -> Result<BodyProcessMethod,
 
     match (is_content, is_transfer) {
         (true, true) => Err(ParserErr::ConflictingBodyFraming),
-        (true, false) => Ok(BodyProcessMethod::ContentLength),
-        (false, true) => Ok(BodyProcessMethod::TransferCoding),
-        (false, false) => Ok(BodyProcessMethod::None),
+        (true, false) => Ok(BodyFraming::ContentLength),
+        (false, true) => Ok(BodyFraming::TransferCoding),
+        (false, false) => Ok(BodyFraming::None),
     }
 }
 
@@ -39,7 +39,7 @@ mod test {
         headers.insert_header(("content-length", "12"));
 
         let framing = body_framing_method(&headers).unwrap();
-        assert!(matches!(framing, BodyProcessMethod::ContentLength));
+        assert!(matches!(framing, BodyFraming::ContentLength));
     }
 
     #[test]
@@ -56,6 +56,6 @@ mod test {
     fn framing_header_not_exists() {
         let res = body_framing_method(&Header::new()).unwrap();
 
-        assert!(matches!(res, BodyProcessMethod::None));
+        assert!(matches!(res, BodyFraming::None));
     }
 }

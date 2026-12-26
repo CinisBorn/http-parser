@@ -50,13 +50,13 @@ impl Parser {
     ) -> Result<Option<Vec<u8>>, ParserErr> {
         let body_method = framing::body_framing_method(headers)?;
         let body = match body_method {
-            framing::BodyProcessMethod::ContentLength => {
+            framing::BodyFraming::ContentLength => {
                 decode_body_by_content_length(src, headers, config)?
             }
-            framing::BodyProcessMethod::TransferCoding => {
+            framing::BodyFraming::TransferCoding => {
                 decode_body_by_transfer_encoding(src, headers, config)?
             }
-            framing::BodyProcessMethod::None => None,
+            framing::BodyFraming::None => None,
         };
 
         Ok(body)
