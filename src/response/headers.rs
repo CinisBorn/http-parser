@@ -17,13 +17,11 @@ pub(crate) fn serialize_headers(headers: &Header, response_headers: &Header) -> 
         response.extend_from_slice(b"\r\n");
     }
 
-    if !response_headers.is_empty() {
-        for (key, value) in response_headers {
-            response.extend_from_slice(key.as_bytes());
-            response.extend_from_slice(b": ");
-            response.extend_from_slice(value.as_bytes());
-            response.extend_from_slice(b"\r\n");
-        }
+    for (key, value) in response_headers {
+        response.extend_from_slice(key.as_bytes());
+        response.extend_from_slice(b": ");
+        response.extend_from_slice(value.as_bytes());
+        response.extend_from_slice(b"\r\n");
     }
 
     response
